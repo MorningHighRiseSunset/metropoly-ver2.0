@@ -1809,7 +1809,7 @@ function updateStartButton() {
       // Check if opponent is ready
       const opponentIsReady = gameState.opponentReady;
       
-      console.log('Host check - hasOpponent:', hasOpponent, 'opponentHasToken:', !!opponentHasToken, 'opponentIsReady:', opponentIsReady, 'hasAI:', hasAI);
+      console.log('Host check - hasOpponent:', hasOpponent, 'opponentHasToken:', !!opponentHasToken, 'opponentIsReady:', opponentIsReady, 'hasFakePlayers:', hasAI);
       
       if (hasOpponent && opponentHasToken && opponentIsReady) {
         canStartMultiplayer = true;
@@ -2042,21 +2042,21 @@ if (startGameBtn) {
     
     // Filter out the player's selected token
     const availableTokens = allTokens.filter(t => t.token !== gameState.selectedToken);
-    
-    console.log('Available tokens for AI:', availableTokens.map(t => t.token));
-    console.log('AI selected tokens from lobby:', gameState.aiSelectedTokens);
-    
+
+    console.log('Available tokens for fake players:', availableTokens.map(t => t.token));
+    console.log('Fake player selected tokens from lobby:', gameState.aiSelectedTokens);
+
     for (let i = 0; i < gameState.aiCount; i++) {
       // Use the token that was selected in the lobby
       const selectedTokenName = gameState.aiSelectedTokens[i];
       const selectedToken = availableTokens.find(t => t.token === selectedTokenName);
-      
+
       if (!selectedToken) {
         console.error(`Token ${selectedTokenName} not found in available tokens`);
         continue;
       }
-      
-      console.log(`AI ${i + 1} selected:`, selectedToken.token);
+
+      console.log(`Player ${i + 2} selected:`, selectedToken.token);
 
       let aiPlayerData = {
         name: `Player ${i + 2}`, // Start from Player 2 since Player 1 is the human
@@ -3093,7 +3093,7 @@ rollDiceBtn.addEventListener('click', () => {
 
   // Don't allow rolling if AI's turn
   if (currentPlayer.isAI) {
-    console.log('Cannot roll - it is AI\'s turn');
+    console.log(`Cannot roll - it is ${currentPlayer.name}'s turn`);
     return;
   }
 
@@ -4628,16 +4628,17 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
 }
 
 // Debug function to force AI to roll
-window.forceAIRoll = function() {
+window.forcePlayerRoll = function() {
   const aiIndex = gameState.players.findIndex(p => p.isAI);
   if (aiIndex === -1) {
-    console.log('No AI player found');
+    console.log('No fake player found');
     return;
   }
+  console.log(`Forcing ${gameState.players[aiIndex].name} to roll`);
   gameState.currentPlayerIndex = aiIndex;
   window.turnCompleting = false;
   isRolling = false;
-  console.log(`[DEBUG] Forcing AI ${gameState.players[aiIndex].name} to roll`);
+  console.log(`[DEBUG] Forcing ${gameState.players[aiIndex].name} to roll`);
   roll3DDice();
 };
 
@@ -5037,7 +5038,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
           }
         }
         nearestPosition = nearestRailroad;
-        console.log(`AI Card: Advancing to nearest railroad at position ${nearestPosition}`);
+        console.log(`${player.name} Card: Advancing to nearest railroad at position ${nearestPosition}`);
       }
 
       // Animate forward movement
@@ -5512,8 +5513,14 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   const owner = gameState.players.find(p => p.properties && p.properties.includes(tile.position));
 
   // Security check: ensure the player trying to play is actually the current player
-  if (currentPlayer.isAI) {
-    console.error('Security: AI player attempted to launch interactive casino game');
+  // In fake games, allow human players to play even if current player index points to AI
+  if (currentPlayer.isAI && !gameState.isFakeGame) {
+    console.error(`Security: ${currentPlayer.name} attempted to launch interactive casino game`);
+    return;
+  }
+  // In fake games, also check if the current player is human regardless of isAI flag
+  if (gameState.isFakeGame && !currentPlayer.isHuman) {
+    console.error(`Security: ${currentPlayer.name} attempted to launch interactive casino game in fake game`);
     return;
   }
 
@@ -5594,41 +5601,50 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
           console.warn('[CASINO DEBUG] Ignoring non-finite balance from minigame:', newBalance);
           return;
         }
-        currentPlayer.money = Math.round(newBalance * 100) / 100; // Round to 2 decimal places
-        updatePlayerMoney();
-        updatePlayersList();
+        // In fake games, always update the human player's balance, not the current player
+        // because turns rotate and current player might be AI
+        const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
+        if (playerToUpdate) {
+          playerToUpdate.money = Math.round(newBalance * 100) / 100; // Round to 2 decimal places
+          updatePlayerMoney();
+          updatePlayersList();
+        }
         // Don't check game end here - wait until casino closes (handled in closeCasinoBtn)
         // This prevents premature bankruptcy when player bets entire balance before game resolves
       };
       
       // Initialize the minigame with player's balance
-      // console.log(`[CASINO DEBUG] Attempting to initialize ${gameType} minigame with balance: ${currentPlayer.money}`);
+      // In fake games, use the human player's balance instead of current player's balance
+      const playerForBalance = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
+      const initialBalance = playerForBalance ? playerForBalance.money : currentPlayer.money;
+
+      // console.log(`[CASINO DEBUG] Attempting to initialize ${gameType} minigame with balance: ${initialBalance}`);
       if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) {
         // console.log(`[CASINO DEBUG] Found initBlackjackMinigame function`);
-        iframeWindow.initBlackjackMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        iframeWindow.initBlackjackMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
       } else if (gameType === 'poker' && iframeWindow.initPokerMinigame) {
         // console.log(`[CASINO DEBUG] Found initPokerMinigame function`);
-        // console.log(`[CASINO DEBUG] Calling initPokerMinigame with balance: ${currentPlayer.money}`);
-        iframeWindow.initPokerMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        // console.log(`[CASINO DEBUG] Calling initPokerMinigame with balance: ${initialBalance}`);
+        iframeWindow.initPokerMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
         // console.log(`[CASINO DEBUG] initPokerMinigame call completed`);
       } else if (gameType === 'roulette' && iframeWindow.initRouletteMinigame) {
         // console.log(`[CASINO DEBUG] Found initRouletteMinigame function`);
-        iframeWindow.initRouletteMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        iframeWindow.initRouletteMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
       } else if (gameType === 'craps' && iframeWindow.initCrapsMinigame) {
-        iframeWindow.initCrapsMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        iframeWindow.initCrapsMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
       } else if (gameType === 'slots' && iframeWindow.initSlotsMinigame) {
-        iframeWindow.initSlotsMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        iframeWindow.initSlotsMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
       } else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) {
-        iframeWindow.initBaccaratMinigame(document.getElementById('casinoFrame'), currentPlayer.money, balanceCallback);
+        iframeWindow.initBaccaratMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
       } else {
         // console.log(`[CASINO DEBUG] No init function found for ${gameType}, using postMessage fallback`);
       }
-      
+
       // Send initial balance via postMessage
-      // console.log(`[CASINO DEBUG] Sending postMessage with balance: ${currentPlayer.money}`);
+      // console.log(`[CASINO DEBUG] Sending postMessage with balance: ${initialBalance}`);
       iframeWindow.postMessage({
         type: 'SET_BALANCE',
-        balance: currentPlayer.money
+        balance: initialBalance
       }, '*');
       
     } catch (e) {
@@ -5645,9 +5661,13 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
     const iframeWindow = document.getElementById('casinoFrame').contentWindow;
     if (iframeWindow && Number.isFinite(iframeWindow.__casinoBalance)) {
       const casinoBalance = iframeWindow.__casinoBalance;
-      currentPlayer.money = Math.round(casinoBalance * 100) / 100; // Round to 2 decimal places
-      console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance}`);
-      updatePlayerMoney();
+      // In fake games, always update the human player's balance
+      const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
+      if (playerToUpdate) {
+        playerToUpdate.money = Math.round(casinoBalance * 100) / 100; // Round to 2 decimal places
+        console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance} to ${playerToUpdate.name}`);
+        updatePlayerMoney();
+      }
     } else {
       console.log(`[CASINO DEBUG] __casinoBalance not available, balance already synced via callback`);
     }
@@ -6326,9 +6346,25 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 function isCurrentPlayerAllowedToInteract() {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
-  // Don't allow AI interaction
+  // In fake games, check if the human player is the one trying to interact
+  // The human player should be able to interact when it's their turn
+  if (gameState.isFakeGame) {
+    const humanPlayer = gameState.players.find(p => p.isHuman);
+    // Allow interaction if the current player is the human player
+    if (humanPlayer && currentPlayer === humanPlayer) {
+      return true;
+    }
+    // Also allow if the current player is human (regardless of isAI flag)
+    if (currentPlayer.isHuman) {
+      return true;
+    }
+    console.error('Security: Non-human player attempted to interact in fake game');
+    return false;
+  }
+
+  // Don't allow AI interaction in normal games
   if (currentPlayer.isAI) {
-    console.error('Security: AI player attempted to interact with UI');
+    console.error(`Security: ${currentPlayer.name} attempted to interact with UI`);
     return false;
   }
 
@@ -7061,17 +7097,18 @@ window.teleportToBellagio = () => {
   console.log(`Teleported ${gameState.players[gameState.currentPlayerIndex].name} to Bellagio`);
 };
 
-window.sendAItoJail = () => {
+window.sendPlayerToJail = () => {
   if (!gameState.gameStarted) return console.log('Game not started');
-  
+
   // Find the first AI player
   const aiPlayer = gameState.players.find(p => p.isAI);
-  if (!aiPlayer) return console.log('No AI player found');
-  
+  if (!aiPlayer) return console.log('No fake player found');
+
+  console.log(`Sending ${aiPlayer.name} to jail`);
   const aiIndex = gameState.players.indexOf(aiPlayer);
-  
-  console.log(`� Sending ${aiPlayer.name} to Jail (position 10)`);
-  
+
+  console.log(`🚔 Sending ${aiPlayer.name} to Jail (position 10)`);
+
   // Set current player to the AI
   gameState.currentPlayerIndex = aiIndex;
   
