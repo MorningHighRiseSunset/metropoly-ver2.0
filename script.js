@@ -3312,10 +3312,10 @@ boardConfig = [
   { name: 'Bellagio', type: 'property', color: '#FFA500', price: 240, position: 15, isCasino: true, casinoGame: 'blackjack', purchaseLabel: 'Buy Penthouse', videos: [], address: '3600 S Las Vegas Blvd, Las Vegas, NV 89115', rent: [44, 88, 264, 792, 1100, 1320] },
   { name: 'Las Vegas Aces', type: 'property', color: '#FFA500', price: 180, position: 16, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL2.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL3.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL4.mp4'], address: '3950 S Las Vegas Blvd, Las Vegas, NV 89119', rent: [33, 66, 198, 594, 825, 990] },
   { name: 'Community Cards', type: 'community-chest', position: 17, videos: [] },
-  { name: 'Santa Fe Hotel and Casino', type: 'property', color: '#FF0000', price: 156, position: 18, isCasino: true, casinoGame: 'poker', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Santa%20Fe%20Hotel%20And%20Casino1.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Santa%20Fe%20Hotel%20And%20Casino2.mp4'], address: '4949 N Rancho Dr, Las Vegas, NV 89130', rent: [29, 57, 171, 514, 715, 858] },
+  { name: 'Santa Fe Hotel and Casino', type: 'property', color: '#FF0000', price: 156, position: 18, isCasino: true, casinoGame: 'poker', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%202.mp4'], address: '4949 N Rancho Dr, Las Vegas, NV 89130', rent: [29, 57, 171, 514, 715, 858] },
   { name: 'Resorts World Theatre', type: 'property', color: '#FF0000', price: 210, position: 19, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre1.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre2.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre3.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre4.mp4'], address: '3000 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [38, 77, 231, 693, 962, 1155] },
   { name: 'FREE PARKING', type: 'corner', position: 20, videos: [] },
-  { name: 'Hard Rock Hotel', type: 'property', color: '#FFFF00', price: 168, position: 21, isCasino: true, casinoGame: 'roulette', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Hard%20Rock%20Hotel.mp4'], address: '3400 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [34, 67, 201, 605, 840, 1008] },
+  { name: 'Hard Rock Hotel', type: 'property', color: '#FFFF00', price: 168, position: 21, isCasino: true, casinoGame: 'roulette', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4'], address: '3400 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [34, 67, 201, 605, 840, 1008] },
   { name: 'Chance', type: 'chance', position: 22, videos: [] },
   { name: 'Shriners Children\'s Open', type: 'property', color: '#FFFF00', price: 192, position: 23, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4'], address: '1700 Village Center Circle Las Vegas NV 89134', rent: [35, 71, 214, 638, 880, 1045] },
   { name: 'County Fair', type: 'property', color: '#FFFF00', price: 180, position: 24, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4'], model: 'Models/Ferris Wheel/countyfairferrisWheel.glb', address: 'Clark County Fairgrounds, Las Vegas, NV', rent: [33, 66, 198, 594, 825, 990] },
@@ -5897,50 +5897,51 @@ function playTileMedia(tile, isCasinoMinigame) {
     return;
   }
 
-  if (!window.lastPlayedVideos) {
-    window.lastPlayedVideos = {};
+  if (!window.recentlyPlayedVideos) {
+    window.recentlyPlayedVideos = {};
   }
 
   const positionKey = tile.position;
-  const lastPlayed = window.lastPlayedVideos[positionKey];
+  const recentlyPlayed = window.recentlyPlayedVideos[positionKey] || [];
+  const maxRecent = Math.min(3, videos.length - 1); // Track last 3 videos (or fewer if not enough videos)
 
   let randomVideo;
   let attempts = 0;
 
   // Special handling for The Mirage: play first video on first visit, then randomize
   if (tile.name === 'The Mirage') {
-    if (!lastPlayed) {
+    if (recentlyPlayed.length === 0) {
       randomVideo = videos[0]; // Always play TheMirage 1 first
       console.log(`The Mirage first visit: playing ${randomVideo}`);
     } else {
-      // Subsequent visits: randomize but avoid back-to-back repeats
+      // Subsequent visits: randomize but avoid recently played videos
       do {
         randomVideo = videos[Math.floor(Math.random() * videos.length)];
         attempts++;
-      } while (lastPlayed === randomVideo && attempts < 10 && videos.length > 1);
+      } while (recentlyPlayed.includes(randomVideo) && attempts < 20 && videos.length > 1);
       console.log(`The Mirage subsequent visit: playing ${randomVideo}`);
     }
   } else if (videoPreloadCache[tile.position] && videoPreloadCache[tile.position].src) {
-    // Use preloaded video if available to leverage cache (unless it was the last played)
+    // Use preloaded video if available to leverage cache (unless it was recently played)
     const preloadedSrc = videoPreloadCache[tile.position].src;
-    if (preloadedSrc !== lastPlayed || videos.length === 1) {
+    if (!recentlyPlayed.includes(preloadedSrc) || videos.length === 1) {
       randomVideo = preloadedSrc;
       console.log(`Using preloaded video: ${randomVideo}`);
     } else {
-      // Preloaded video was last played, pick a different one
+      // Preloaded video was recently played, pick a different one
       do {
         randomVideo = videos[Math.floor(Math.random() * videos.length)];
         attempts++;
-      } while (lastPlayed === randomVideo && attempts < 10 && videos.length > 1);
+      } while (recentlyPlayed.includes(randomVideo) && attempts < 20 && videos.length > 1);
     }
   } else {
     do {
       randomVideo = videos[Math.floor(Math.random() * videos.length)];
       attempts++;
-    } while (lastPlayed === randomVideo && attempts < 10 && videos.length > 1);
+    } while (recentlyPlayed.includes(randomVideo) && attempts < 20 && videos.length > 1);
   }
 
-  window.lastPlayedVideos[positionKey] = randomVideo;
+  // Don't update recentlyPlayed yet - wait until video successfully loads
 
   let currentVideoIndex = videos.indexOf(randomVideo);
   const startIndex = currentVideoIndex < 0 ? 0 : currentVideoIndex;
@@ -6076,6 +6077,24 @@ function playTileMedia(tile, isCasinoMinigame) {
       videoHasStarted = true;
       stallCount = 0; // Reset stall count when playing
       bufferingCount = 0; // Reset buffering count when playing
+
+      // Update recently played videos only when video successfully starts playing
+      if (!window.recentlyPlayedVideos[positionKey]) {
+        window.recentlyPlayedVideos[positionKey] = [];
+      }
+      const recentList = window.recentlyPlayedVideos[positionKey];
+      // Remove this video if it's already in the list
+      const existingIndex = recentList.indexOf(videoUrl);
+      if (existingIndex > -1) {
+        recentList.splice(existingIndex, 1);
+      }
+      // Add to end of list
+      recentList.push(videoUrl);
+      // Keep only the last maxRecent videos
+      if (recentList.length > maxRecent) {
+        recentList.shift();
+      }
+      console.log(`Updated recently played for position ${positionKey}:`, recentList);
     };
 
     propertyVideo.onwaiting = () => {
