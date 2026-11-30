@@ -443,6 +443,10 @@ body {
   gap: 20px;
 }
 
+.start-game-section {
+  margin-top: 10px;
+}
+
 .lobby-info-panel {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -2690,6 +2694,11 @@ body {
     bottom: 10px !important;
     right: 10px !important;
     position: fixed !important;
+  }
+
+  .start-game-btn {
+    padding: 14px 20px;
+    font-size: 0.9rem;
   }
 }
 
