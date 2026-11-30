@@ -1764,7 +1764,15 @@ function updateStartButton() {
   const totalPlayers = 1 + gameState.aiCount;
   const canStart = hasToken && totalPlayers >= 2;
 
-  console.log('updateStartButton called - hasToken:', hasToken, 'selectedToken:', gameState.selectedToken, 'isMultiplayer:', gameState.gameMode === 'multiplayer', 'isHost:', gameState.isHost);
+  console.log('updateStartButton called - hasToken:', hasToken, 'selectedToken:', gameState.selectedToken, 'aiCount:', gameState.aiCount, 'gameMode:', gameState.gameMode);
+
+  // If there are AI opponents, always allow starting in AI mode
+  if (gameState.aiCount > 0 && hasToken) {
+    startGameBtn.disabled = false;
+    startGameBtn.classList.add('enabled');
+    startGameBtn.textContent = 'Start Game';
+    return;
+  }
 
   // In multiplayer mode, check if opponent has selected token and is ready
   const isMultiplayer = gameState.gameMode === 'multiplayer';
@@ -1779,7 +1787,7 @@ function updateStartButton() {
     startGameBtn.classList.remove('enabled');
     return;
   }
-  
+
   if (isMultiplayer) {
     // For guest: enable button when token selected (to ready up)
     if (!gameState.isHost) {
@@ -1794,27 +1802,20 @@ function updateStartButton() {
       }
       return;
     }
-    
-    // For host: check if opponent has selected token and is ready, or if has AI
+
+    // For host: check if opponent has selected token and is ready
     if (!hasToken) {
       console.log('Host has not selected token - cannot start');
       canStartMultiplayer = false;
     } else {
       const hasOpponent = gameState.conn !== null;
-      const hasAI = gameState.aiCount > 0;
-      
-      // Check if opponent has selected token
       const opponentPlayerItem = document.querySelector('.player-item:not(#hostPlayer)');
       const opponentHasToken = opponentPlayerItem && opponentPlayerItem.querySelector('.player-token-img');
-      
-      // Check if opponent is ready
       const opponentIsReady = gameState.opponentReady;
-      
-      console.log('Host check - hasOpponent:', hasOpponent, 'opponentHasToken:', !!opponentHasToken, 'opponentIsReady:', opponentIsReady, 'hasFakePlayers:', hasAI);
-      
+
+      console.log('Host check - hasOpponent:', hasOpponent, 'opponentHasToken:', !!opponentHasToken, 'opponentIsReady:', opponentIsReady);
+
       if (hasOpponent && opponentHasToken && opponentIsReady) {
-        canStartMultiplayer = true;
-      } else if (hasAI) {
         canStartMultiplayer = true;
       } else {
         canStartMultiplayer = false;
@@ -1823,7 +1824,7 @@ function updateStartButton() {
   }
 
   console.log('Final canStartMultiplayer:', canStartMultiplayer);
-  
+
   if (canStart || canStartMultiplayer) {
     startGameBtn.disabled = false;
     startGameBtn.classList.add('enabled');
