@@ -1700,7 +1700,8 @@ function removeLobbyHelicopter() {
 addAiBtn.addEventListener('click', () => {
   if (gameState.aiCount < 3) {
     gameState.aiCount++;
-    aiCount.textContent = `${gameState.aiCount} AI opponents`;
+    gameState.gameMode = 'ai'; // Switch to AI mode when adding AI opponents
+    aiCount.textContent = `${gameState.aiCount} opponent${gameState.aiCount > 1 ? 's' : ''}`;
     updatePlayerList();
     updateStartButton();
   }
@@ -1747,7 +1748,7 @@ function updatePlayerList() {
 
   // Update player count
   const totalPlayers = 1 + gameState.aiCount;
-  playerCount.textContent = totalPlayers;
+  playerCount.textContent = `${totalPlayers} Player${totalPlayers > 1 ? 's' : ''}`;
 
   // Update AI count text
   if (gameState.aiCount === 0) {
