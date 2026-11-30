@@ -1580,7 +1580,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 300;
+  z-index: 1001;
   backdrop-filter: blur(10px);
 }
 
@@ -1714,7 +1714,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 300;
+  z-index: 1001;
   backdrop-filter: blur(10px);
 }
 
@@ -1875,7 +1875,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 300;
+  z-index: 1001;
   backdrop-filter: blur(10px);
 }
 
@@ -1941,7 +1941,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 300;
+  z-index: 1001;
   backdrop-filter: blur(10px);
 }
 
@@ -2013,6 +2013,8 @@ body {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hidden {
@@ -2559,8 +2561,12 @@ body {
   }
 
   .jail-video-container,
-  .property-video-container,
-  .tax-image-container {
+  .property-video-container {
+    height: 280px !important;
+    display: block !important;
+  }
+
+  .tax-image-container.has-image {
     height: 280px !important;
     display: block !important;
   }
