@@ -67,12 +67,12 @@ body {
   backdrop-filter: blur(2px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  padding: 16px 24px;
+  padding: 6px 16px;
   max-width: 750px;
   width: 90%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 4px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
 
@@ -319,7 +319,7 @@ body {
 .multiplayer-section,
 .player-section {
   margin-bottom: 0;
-  gap: 10px;
+  gap: 6px;
   position: relative;
 }
 
@@ -342,8 +342,8 @@ body {
 .token-section h3,
 .multiplayer-section h3,
 .player-section h3 {
-  font-size: 0.6rem;
-  margin-bottom: 8px;
+  font-size: 0.55rem;
+  margin-bottom: 4px;
   color: rgba(255, 255, 255, 0.5);
   font-weight: 500;
   letter-spacing: 2px;
@@ -360,7 +360,7 @@ body {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
-  padding: 12px 8px;
+  padding: 8px 6px;
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
@@ -368,7 +368,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 75px;
+  height: 55px;
   position: relative;
 }
 
@@ -389,10 +389,10 @@ body {
 }
 
 .token-option img {
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   position: relative;
   z-index: 1;
   filter: grayscale(0.2);
@@ -607,7 +607,7 @@ body {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
-  padding: 14px;
+  padding: 8px;
 }
 
 .ai-controls {
@@ -617,12 +617,12 @@ body {
 }
 
 .ai-add-btn {
-  padding: 12px 24px;
+  padding: 8px 16px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
