@@ -303,9 +303,6 @@ function handleNetworkMessage(data) {
       if (data.hostModel) {
         gameState.opponentModel = data.hostModel;
       }
-      // Reset player count to 1 (host is already in DOM)
-      const playerCount = document.getElementById('playerCount');
-      playerCount.textContent = '1';
       // Update host's token in the existing hostPlayer div
       if (data.players && data.players.length > 0) {
         data.players.forEach(player => {
@@ -696,12 +693,7 @@ function addPlayerToLobby(playerId, playerName, token) {
   }
   
   playerList.appendChild(playerItem);
-  
-  // Update player count
-  const playerCount = document.getElementById('playerCount');
-  const currentCount = parseInt(playerCount.textContent);
-  playerCount.textContent = currentCount + 1;
-  
+
   console.log(`Added player to lobby: ${playerName} with token ${token || 'not selected'} (ID: ${id})`);
 }
 
@@ -710,10 +702,6 @@ function removePlayerFromLobby(playerId) {
   if (playerItem) {
     playerItem.remove();
   }
-  
-  // Update player count
-  const playerCount = document.getElementById('playerCount');
-  playerCount.textContent = Math.max(1, parseInt(playerCount.textContent) - 1);
 }
 
 function sendPlayerAction(action, data) {
@@ -858,7 +846,6 @@ const gamesProgressCloseBtn = document.getElementById('gamesProgressCloseBtn');
 const addAiBtn = document.getElementById('addAiBtn');
 const aiCount = document.getElementById('aiCount');
 const playerList = document.getElementById('playerList');
-const playerCount = document.getElementById('playerCount');
 const startGameBtn = document.getElementById('startGameBtn');
 const hostToken = document.getElementById('hostToken');
 const rollDiceBtn = document.getElementById('rollDiceBtn');
@@ -1746,10 +1733,6 @@ function updatePlayerList() {
     playerList.appendChild(aiPlayer);
   }
 
-  // Update player count
-  const totalPlayers = 1 + gameState.aiCount;
-  playerCount.textContent = `${totalPlayers} Player${totalPlayers > 1 ? 's' : ''}`;
-
   // Update AI count text
   if (gameState.aiCount === 0) {
     aiCount.textContent = 'Add opponents';
@@ -1777,16 +1760,6 @@ function updateStartButton() {
   // In multiplayer mode, check if opponent has selected token and is ready
   const isMultiplayer = gameState.gameMode === 'multiplayer';
   let canStartMultiplayer = false;
-
-  // Check player count limit (8 players max)
-  const playerCount = document.getElementById('playerCount');
-  const currentCount = parseInt(playerCount.textContent);
-  if (currentCount >= 8) {
-    startGameBtn.textContent = 'Lobby Full';
-    startGameBtn.disabled = true;
-    startGameBtn.classList.remove('enabled');
-    return;
-  }
 
   if (isMultiplayer) {
     // For guest: enable button when token selected (to ready up)
