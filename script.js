@@ -3481,48 +3481,58 @@ function preloadVideosAhead(currentPosition) {
   });
 }
 
-// Preload a single video for a position
+// Preload all videos for a position
 function preloadVideoForPosition(position) {
   if (preloadedPositions.has(position)) return;
 
   const tile = boardConfig.find(t => t.position === position);
   if (!tile || !tile.videos || tile.videos.length === 0) return;
 
-  // For The Mirage, always preload first video (since it plays first)
-  // For others, pick random to match playback logic
-  let videoUrl;
-  if (tile.name === 'The Mirage') {
-    videoUrl = tile.videos[0];
-  } else {
-    videoUrl = tile.videos[Math.floor(Math.random() * tile.videos.length)];
-  }
+  // Initialize cache for this position as an array
+  videoPreloadCache[position] = [];
+  let loadedCount = 0;
+  const totalVideos = tile.videos.length;
 
-  // Create hidden video element for preloading
-  const video = document.createElement('video');
-  video.preload = 'auto';
-  video.muted = true;
-  video.style.display = 'none';
-  video.crossOrigin = 'anonymous';
+  tile.videos.forEach((videoUrl, index) => {
+    // Create hidden video element for preloading
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.muted = true;
+    video.style.display = 'none';
+    video.crossOrigin = 'anonymous';
 
-  video.oncanplay = () => {
-    console.log(`Preloaded video for position ${position}: ${videoUrl}`);
-    videoPreloadCache[position] = video;
-    preloadedPositions.add(position);
-  };
+    video.oncanplay = () => {
+      console.log(`Preloaded video ${index + 1}/${totalVideos} for position ${position}: ${videoUrl}`);
+      videoPreloadCache[position][index] = video;
+      loadedCount++;
 
-  video.onerror = () => {
-    console.log(`Failed to preload video for position ${position}: ${videoUrl}`);
-  };
+      // Mark position as preloaded when all videos are loaded
+      if (loadedCount >= totalVideos) {
+        preloadedPositions.add(position);
+        console.log(`All ${totalVideos} videos preloaded for position ${position}`);
+      }
+    };
 
-  video.src = videoUrl;
-  document.body.appendChild(video);
+    video.onerror = () => {
+      console.log(`Failed to preload video ${index + 1}/${totalVideos} for position ${position}: ${videoUrl}`);
+      loadedCount++;
 
-  // Remove video from DOM after a delay (browser keeps it cached)
-  setTimeout(() => {
-    if (video.parentNode) {
-      video.parentNode.removeChild(video);
-    }
-  }, 30000);
+      // Still mark as preloaded even if some fail, so we don't retry indefinitely
+      if (loadedCount >= totalVideos) {
+        preloadedPositions.add(position);
+      }
+    };
+
+    video.src = videoUrl;
+    document.body.appendChild(video);
+
+    // Remove video from DOM after a delay (browser keeps it cached)
+    setTimeout(() => {
+      if (video.parentNode) {
+        video.parentNode.removeChild(video);
+      }
+    }, 30000);
+  });
 }
 
 // Clear preloaded videos that are behind the player
@@ -6028,19 +6038,22 @@ function playTileMedia(tile, isCasinoMinigame) {
     propertyVideo.preload = 'auto'; // Ensure auto preloading for better buffering
 
     // Check if this video was preloaded (use decodeURIComponent for comparison to handle URL encoding)
-    if (videoPreloadCache[tile.position]) {
-      const preloadedSrc = videoPreloadCache[tile.position].src;
-      const normalizedPreloaded = decodeURIComponent(preloadedSrc);
-      const normalizedUrl = decodeURIComponent(videoUrl);
-      if (normalizedPreloaded === normalizedUrl) {
-        console.log(`Using preloaded video for position ${tile.position}: ${videoUrl}`);
-        const preloadedVideo = videoPreloadCache[tile.position];
-        // Copy the buffered data from preloaded video
-        propertyVideo.src = preloadedVideo.src;
-        propertyVideo.load();
-        // Clear the cache since we're using it now
-        delete videoPreloadCache[tile.position];
-        preloadedPositions.delete(tile.position);
+    if (videoPreloadCache[tile.position] && Array.isArray(videoPreloadCache[tile.position])) {
+      const preloadedVideos = videoPreloadCache[tile.position];
+      const videoIndex = videos.indexOf(videoUrl);
+
+      if (videoIndex >= 0 && preloadedVideos[videoIndex]) {
+        const preloadedVideo = preloadedVideos[videoIndex];
+        const normalizedPreloaded = decodeURIComponent(preloadedVideo.src);
+        const normalizedUrl = decodeURIComponent(videoUrl);
+        if (normalizedPreloaded === normalizedUrl) {
+          console.log(`Using preloaded video ${videoIndex + 1}/${videos.length} for position ${tile.position}: ${videoUrl}`);
+          // Copy the buffered data from preloaded video
+          propertyVideo.src = preloadedVideo.src;
+          propertyVideo.load();
+          // Clear this specific video from cache since we're using it now
+          preloadedVideos[videoIndex] = null;
+        }
       }
     }
 
@@ -6295,10 +6308,13 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 
   document.getElementById('propertyPassBtn').onclick = () => {
     // Pay rent
-    const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-    currentPlayer.money -= rent;
+    // In fake games, always use the human player regardless of current player index
+    const playerPaying = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : gameState.players[gameState.currentPlayerIndex];
+    if (!playerPaying) return;
+
+    playerPaying.money -= rent;
     owner.money += rent;
-    console.log(`${currentPlayer.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
+    console.log(`${playerPaying.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
 
     // Clean up video and image
     const propertyVideo = document.getElementById('propertyVideo');
@@ -6367,19 +6383,14 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 function isCurrentPlayerAllowedToInteract() {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
-  // In fake games, check if the human player is the one trying to interact
-  // The human player should be able to interact when it's their turn
+  // In fake games, always allow the human player to interact
+  // The human player is the one actually playing, regardless of whose turn it is
   if (gameState.isFakeGame) {
     const humanPlayer = gameState.players.find(p => p.isHuman);
-    // Allow interaction if the current player is the human player
-    if (humanPlayer && currentPlayer === humanPlayer) {
+    if (humanPlayer) {
       return true;
     }
-    // Also allow if the current player is human (regardless of isAI flag)
-    if (currentPlayer.isHuman) {
-      return true;
-    }
-    console.error('Security: Non-human player attempted to interact in fake game');
+    console.error('Security: No human player found in fake game');
     return false;
   }
 
