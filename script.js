@@ -419,6 +419,13 @@ function handleNetworkMessage(data) {
       gameState.currentPlayerIndex = data.playerIndex;
       updateCurrentPlayerUI();
       break;
+
+    case 'CHAT_MESSAGE':
+      // Received chat message from opponent
+      console.log('Received chat message:', data.message);
+      const opponentName = gameState.isHost ? 'Player 2' : 'Host';
+      addChatMessage(opponentName, data.message);
+      break;
   }
 }
 
@@ -6918,6 +6925,15 @@ if (sendChatBtn && chatInput) {
     if (message) {
       addChatMessage('You', message);
       chatInput.value = '';
+
+      // Send chat message to opponent in multiplayer mode
+      if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.conn.open) {
+        gameState.conn.send({
+          type: 'CHAT_MESSAGE',
+          message: message,
+          sender: gameState.isHost ? 'Host' : 'Player 2'
+        });
+      }
     }
   });
 
