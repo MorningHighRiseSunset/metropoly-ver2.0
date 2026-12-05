@@ -605,6 +605,8 @@ function renderCards(el, cards){
 
 function render(){
   document.getElementById("bankroll").textContent=money(state.bankroll);
+  window.__casinoBalance = state.bankroll;
+  window.playerBalance = state.bankroll;
   const wagered=Object.values(state.bets).reduce((s,n)=>s+(n??0),0);
   document.getElementById("wagered").textContent=`On felt ${money(wagered)}`;
   const dealBtn=document.getElementById("deal");

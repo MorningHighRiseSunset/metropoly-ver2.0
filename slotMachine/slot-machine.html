@@ -535,6 +535,8 @@
     function updateUI() {
       balanceEl.textContent = balance;
       betDisplay.textContent = bet;
+      window.__casinoBalance = balance;
+      window.playerBalance = balance;
 
       // Update slider max based on balance (no cap)
       const maxBet = Math.max(5, balance);

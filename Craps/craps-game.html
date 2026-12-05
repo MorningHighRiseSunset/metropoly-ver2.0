@@ -1161,6 +1161,7 @@ function roll3DDicePhysics(onComplete) {
         
         function updateBalance() {
             balanceEl.textContent = Math.round(balance).toLocaleString();
+            syncBalanceToParent();
             const totalBet = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((sum, k) => sum + bets[k], 0);
             totalBetEl.textContent = totalBet.toLocaleString();
             

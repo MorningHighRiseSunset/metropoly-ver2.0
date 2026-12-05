@@ -516,6 +516,8 @@ function initDOMElements() {
 
 function updateBalanceDisplay() {
   balanceEl.textContent = '$' + balance;
+  window.__casinoBalance = balance;
+  window.playerBalance = balance;
 }
 
 function updateBetDisplay() {
