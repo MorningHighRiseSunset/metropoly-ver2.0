@@ -1519,6 +1519,9 @@ function roll3DDicePhysics(onComplete) {
                     // Seven out - lose pass line, win don't pass
                     loseBet('pass-line', `❌ SEVEN OUT. A 7 before the point means Pass Line loses.`);
                     winnings += payBet("don't-pass-bar", 1, `🎉 SEVEN OUT! Don't Pass wins.`);
+                    // Come bets follow the same rules as Pass Line
+                    loseBet('come', `❌ Come lost on seven-out (same rules as Pass Line).`);
+                    winnings += payBet('dont-come-bar', 1, `🎉 SEVEN OUT! Don't Come wins.`);
                     // Place bets lose on 7 (seven out)
                     ['4', '5', 'six', '8', 'nine', '10'].forEach(id => {
                         if (bets[id]) loseBet(id, `❌ ${formatBetName(id)} lost on Seven Out`);
@@ -1537,6 +1540,9 @@ function roll3DDicePhysics(onComplete) {
                     // Point made - win pass line, lose don't pass
                     winnings += payBet('pass-line', 1, `🎉 POINT MADE! You hit ${point} before a 7. Pass Line wins 1:1.`);
                     loseBet("don't-pass-bar", `❌ Don't Pass lost because the point ${point} was made.`);
+                    // Come bets follow the same rules as Pass Line
+                    winnings += payBet('come', 1, `🎉 POINT MADE! Come wins too (same rules as Pass Line).`);
+                    loseBet('dont-come-bar', `❌ Don't Come lost because the point ${point} was made.`);
                     winnings += resolvePlaceAndBig(die1, die2, false);
                     message = `Point ${point} made! Pass Line wins.`;
                     isPointPhase = false;
@@ -1565,12 +1571,10 @@ function roll3DDicePhysics(onComplete) {
                 balance += winnings;
             }
 
-            // Calculate total bet before clearing
-            const totalBet = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((sum, k) => {
-                return sum + bets[k];
-            }, 0);
-
-            bets = {}; // Clear bets after resolution
+            // Don't wipe bets here — Place bets, Big 6 & 8, and Come bets are
+            // standing bets that stay working across rounds until they hit or
+            // lose on seven-out. One-roll bets (Field, propositions, Hard ways)
+            // are already resolved every roll by resolveOneRollBets.
 
             updateBalance();
             syncBalanceToParent(); // Sync final balance at end of round
