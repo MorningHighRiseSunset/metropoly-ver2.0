@@ -2870,7 +2870,7 @@ function loadPlayerToken(player, index) {
 
       // Different scale for different tokens based on their native size
       if (player.token === 'WhiteGirlIdle') {
-        tokenModel.scale.set(0.000025, 0.000025, 0.000025); // Half size
+        tokenModel.scale.set(0.00006, 0.00006, 0.00006); // One size bigger
       } else if (player.token === 'Helicopter') {
         tokenModel.scale.set(0.002, 0.002, 0.002); // Smaller helicopter
       } else if (player.token === 'Bentley') {
@@ -6009,6 +6009,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
         const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
         if (playerToUpdate) {
           playerToUpdate.money = Math.round(newBalance * 100) / 100; // Round to 2 decimal places
+          console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${playerToUpdate.money}`);
           updatePlayerMoney();
           updatePlayersList();
         }
