@@ -12,13 +12,18 @@ const gameState = {
   currentPlayerIndex: 0,
   playerTokens: [], // 3D token models on the board
   peer: null, // PeerJS peer
-  conn: null, // Single connection to opponent
+  conn: null, // Primary connection (guest's conn to host; host's most recent conn)
+  connections: {}, // Host: peerId -> { conn, playerIndex, token, ready, name }
   isHost: true, // True if host, false if guest
   myPeerId: null, // My peer ID
+  myPlayerIndex: 0, // This client's index in the roster (host = 0)
   opponentPeerId: null, // Opponent's peer ID
   opponentReady: false, // Track if opponent is ready
   opponentToken: null, // Track opponent's selected token
-  opponentModel: null // Track opponent's selected model
+  opponentModel: null, // Track opponent's selected model
+  maxPlayers: 2, // Lobby cap set by host (includes host)
+  lobbyRoster: [], // Shared roster: [{ peerId, name, token, ready }] in join order
+  lobbyFull: false // Set when host rejects us because lobby is full
 };
 
 // Turn completion flag to prevent multiple rolls
@@ -62,16 +67,68 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
 
     peer.on('connection', (connection) => {
       console.log('Incoming connection from:', connection.peer);
+
+      // Enforce lobby cap (maxPlayers includes the host)
+      const guestCount = Object.keys(gameState.connections).length;
+      if (guestCount >= gameState.maxPlayers - 1) {
+        console.log('Lobby full, rejecting connection from', connection.peer);
+        connection.on('open', () => {
+          connection.send({ type: 'LOBBY_FULL', maxPlayers: gameState.maxPlayers });
+          setTimeout(() => connection.close(), 800);
+        });
+        return;
+      }
+
+      const playerIndex = guestCount + 1;
+      const slot = {
+        conn: connection,
+        playerIndex,
+        token: null,
+        model: null,
+        ready: false,
+        name: `Player ${playerIndex + 1}`
+      };
+      gameState.connections[connection.peer] = slot;
       gameState.conn = connection;
       gameState.opponentPeerId = connection.peer;
-      setupConnectionHandlers();
+
+      // Ensure host roster entry exists
+      if (!gameState.lobbyRoster[0]) {
+        gameState.lobbyRoster[0] = {
+          peerId: 'host',
+          name: 'Player 1',
+          token: gameState.selectedToken,
+          ready: true
+        };
+      }
 
       connection.on('open', () => {
-        document.getElementById('connectionStatus').textContent = 'Opponent connected!';
-        // Add guest to host's lobby
-        addPlayerToLobby(connection.peer, 'Player 2', null);
-        // Send game state to guest (host's token info)
-        sendGameState();
+        document.getElementById('connectionStatus').textContent = `${slot.name} connected!`;
+        gameState.lobbyRoster[playerIndex] = {
+          peerId: connection.peer,
+          name: slot.name,
+          token: null,
+          ready: false
+        };
+        sendLobbyState();
+        renderLobbyRoster();
+      });
+
+      connection.on('data', (data) => {
+        console.log(`Received message from ${connection.peer}:`, data);
+        handleNetworkMessage(data, playerIndex);
+      });
+
+      connection.on('close', () => {
+        console.log('Connection closed:', connection.peer);
+        if (gameState.connections[connection.peer]) {
+          removeLobbySlot(connection.peer);
+          document.getElementById('connectionStatus').textContent = 'Opponent disconnected';
+        }
+      });
+
+      connection.on('error', (err) => {
+        console.error('Connection error:', err);
       });
     });
 
@@ -80,7 +137,13 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
       const connectionStatus = document.getElementById('connectionStatus');
       if (connectionStatus) {
         if (err.type === 'peer-unavailable') {
-          connectionStatus.textContent = 'Error: Could not register lobby. Please refresh.';
+          // Lobby ID already taken on PeerJS cloud - generate a new one and retry
+          if (retryCount < maxRetries) {
+            console.log('Game ID taken, generating a new one...');
+            generateUniqueGameId(retryCount + 1);
+          } else {
+            connectionStatus.textContent = 'Error: Could not register lobby. Please refresh.';
+          }
         } else if (err.type === 'network') {
           connectionStatus.textContent = 'Error: Network connection failed. Check your internet.';
         } else if (err.type === 'server-error') {
@@ -167,44 +230,70 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
     });
     gameState.peer = peer;
     
-    peer.on('open', (id) => {
-      console.log('Guest peer opened with ID:', id);
-      gameState.myPeerId = id;
+    // Keep retrying the host connection until it opens, the lobby reports
+    // full, or ~3 minutes pass. Fixes joins failing when the host's PeerJS
+    // peer wasn't registered yet.
+    let guestRetryTimer = null;
+    let guestRetryCount = 0;
+    const GUEST_MAX_RETRIES = 60; // ~3 minutes at 3s intervals
+
+    function attemptHostConnect() {
+      if (gameState.lobbyFull || gameState.gameStarted) return;
+      if (guestRetryTimer) return; // retry already scheduled
+      if (gameState.conn && gameState.conn.open) return;
+
       console.log('Attempting to connect to host:', gameState.gameId);
-      gameState.conn = peer.connect(gameState.gameId);
+      const conn = gameState.peer.connect(gameState.gameId);
+      gameState.conn = conn;
       setupConnectionHandlers();
 
-      gameState.conn.on('open', () => {
+      let opened = false;
+      conn.on('open', () => {
+        opened = true;
+        guestRetryCount = 0;
+        if (guestRetryTimer) { clearTimeout(guestRetryTimer); guestRetryTimer = null; }
         console.log('Successfully connected to host');
         document.getElementById('connectionStatus').textContent = 'Connected to host!';
       });
 
-      gameState.conn.on('error', (err) => {
-        console.error('Connection error:', err);
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Error: Could not connect to host. Make sure the host is online.';
+      const scheduleRetry = () => {
+        if (opened || gameState.lobbyFull || gameState.gameStarted) return;
+        if (guestRetryCount >= GUEST_MAX_RETRIES) {
+          document.getElementById('connectionStatus').textContent = 'Could not reach host. Check the lobby code and try again.';
+          return;
         }
+        guestRetryCount++;
+        document.getElementById('connectionStatus').textContent = `Connecting to host... (attempt ${guestRetryCount})`;
+        guestRetryTimer = setTimeout(() => {
+          guestRetryTimer = null;
+          attemptHostConnect();
+        }, 3000);
+      };
+
+      conn.on('error', (err) => {
+        console.error('Connection error:', err);
+        scheduleRetry();
       });
+      conn.on('close', () => {
+        if (!opened) scheduleRetry();
+      });
+    }
+
+    peer.on('open', (id) => {
+      console.log('Guest peer opened with ID:', id);
+      gameState.myPeerId = id;
+      attemptHostConnect();
     });
-    
+
     peer.on('error', (err) => {
       console.error('PeerJS error:', err);
       const connectionStatus = document.getElementById('connectionStatus');
       if (connectionStatus) {
-        if (err.type === 'peer-unavailable') {
-          connectionStatus.textContent = 'Host not found. Retrying...';
-          // Retry connection - host might not be ready yet
-          setTimeout(() => {
-            console.log('Retrying connection to host...');
-            gameState.conn = peer.connect(gameState.gameId);
-            setupConnectionHandlers();
-          }, 2000);
-        } else if (err.type === 'network') {
+        if (err.type === 'network') {
           connectionStatus.textContent = 'Error: Network connection failed. Check your internet.';
         } else if (err.type === 'server-error') {
           connectionStatus.textContent = 'Error: Server error. Please try again.';
-        } else {
+        } else if (err.type !== 'peer-unavailable') {
           connectionStatus.textContent = 'Error: ' + err.type;
         }
       }
@@ -291,7 +380,7 @@ function setupConnectionHandlers() {
   });
 }
 
-function handleNetworkMessage(data) {
+function handleNetworkMessage(data, senderIndex = null) {
   switch (data.type) {
     case 'GAME_STATE':
       // Guest receives initial game state from host
@@ -335,18 +424,67 @@ function handleNetworkMessage(data) {
       break;
       
     case 'TOKEN_SELECTED':
+      // Host received a guest's token selection - update roster and rebroadcast
+      if (gameState.isHost && senderIndex !== null && senderIndex > 0) {
+        const slot = Object.values(gameState.connections).find(s => s.playerIndex === senderIndex);
+        if (slot) slot.token = data.token;
+        if (gameState.lobbyRoster[senderIndex]) gameState.lobbyRoster[senderIndex].token = data.token;
+        sendLobbyState();
+        renderLobbyRoster();
+        if (senderIndex === 1) {
+          gameState.opponentToken = data.token;
+          updateOpponentToken(data.token);
+        }
+        updateStartButton();
+        break;
+      }
       // Player received opponent's token selection
       console.log('Opponent selected token:', data.token);
       gameState.opponentToken = data.token; // Store opponent's token
       updateOpponentToken(data.token);
       updateStartButton();
       break;
-      
+
     case 'PLAYER_READY':
+      // Host received a ready message - mark that roster slot ready
+      if (gameState.isHost && senderIndex !== null && senderIndex > 0) {
+        const slot = Object.values(gameState.connections).find(s => s.playerIndex === senderIndex);
+        if (slot) slot.ready = true;
+        if (gameState.lobbyRoster[senderIndex]) gameState.lobbyRoster[senderIndex].ready = true;
+        sendLobbyState();
+        renderLobbyRoster();
+        if (senderIndex === 1) gameState.opponentReady = true;
+        updateStartButton();
+        break;
+      }
       // Host receives guest ready message
       console.log('Guest is ready');
       gameState.opponentReady = true;
       updateStartButton();
+      break;
+
+    case 'LOBBY_STATE':
+      // Guest received the shared lobby roster from the host
+      gameState.lobbyRoster = data.roster || [];
+      gameState.maxPlayers = data.maxPlayers || 2;
+      gameState.myPlayerIndex = gameState.lobbyRoster.findIndex(e => e && e.peerId === gameState.myPeerId);
+      if (gameState.myPlayerIndex === -1) gameState.myPlayerIndex = 1;
+      // Track the host's token for game start
+      if (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].token) {
+        gameState.opponentToken = gameState.lobbyRoster[0].token;
+      }
+      renderLobbyRoster();
+      updateStartButton();
+      break;
+
+    case 'LOBBY_FULL':
+      // Host rejected us - lobby is at capacity
+      console.log('Lobby is full, max players:', data.maxPlayers);
+      gameState.lobbyFull = true;
+      const fullStatus = document.getElementById('connectionStatus');
+      if (fullStatus) {
+        fullStatus.textContent = `Lobby is full (${data.maxPlayers} players max)`;
+      }
       break;
       
     case 'START_GAME':
@@ -423,7 +561,7 @@ function handleNetworkMessage(data) {
     case 'CHAT_MESSAGE':
       // Received chat message from opponent
       console.log('Received chat message:', data.message);
-      const opponentName = gameState.isHost ? 'Player 2' : 'Host';
+      const opponentName = data.sender || (gameState.isHost ? 'Player 2' : 'Host');
       addChatMessage(opponentName, data.message);
       break;
   }
@@ -709,6 +847,91 @@ function removePlayerFromLobby(playerId) {
   if (playerItem) {
     playerItem.remove();
   }
+}
+
+// ===== MULTIPLAYER LOBBY: connections, roster, cap =====
+
+function eachOpenConn(fn) {
+  if (gameState.isHost) {
+    Object.values(gameState.connections).forEach(slot => {
+      if (slot.conn && slot.conn.open) fn(slot.conn, slot);
+    });
+  } else if (gameState.conn && gameState.conn.open) {
+    fn(gameState.conn, null);
+  }
+}
+
+function sendToAll(data) {
+  eachOpenConn(conn => conn.send(data));
+}
+
+function sendLobbyState() {
+  sendToAll({
+    type: 'LOBBY_STATE',
+    maxPlayers: gameState.maxPlayers,
+    roster: gameState.lobbyRoster
+  });
+}
+
+const TOKEN_IMAGE_MAP = {
+  'Bentley': 'bentley',
+  'Helicopter': 'helicopter',
+  'TopHat': 'top_hat',
+  'Shoe': 'shoe',
+  'Cheeseburger': 'burger',
+  'CoffeeCup': 'coffee',
+  'Football': 'football',
+  'WhiteGirlIdle': 'whitegirlmodel'
+};
+
+// Rebuild the lobby player list from the shared roster (skips static #hostPlayer)
+function renderLobbyRoster() {
+  const playerList = document.getElementById('playerList');
+  if (!playerList) return;
+
+  playerList.querySelectorAll('.player-item:not(#hostPlayer):not(.ai-player)').forEach(el => el.remove());
+
+  gameState.lobbyRoster.forEach((entry, index) => {
+    if (index === 0) return; // host is the static #hostPlayer element
+    if (!entry || !entry.peerId) return;
+
+    const isYou = entry.peerId === gameState.myPeerId;
+    const displayName = isYou ? `${entry.name} (You)` : entry.name;
+    const readyTag = entry.ready ? ' ✓' : '';
+
+    const playerItem = document.createElement('div');
+    playerItem.className = 'player-item';
+    playerItem.id = `player-${entry.peerId}`;
+
+    if (entry.token) {
+      playerItem.innerHTML = `
+        <img src="tokenimages/${TOKEN_IMAGE_MAP[entry.token] || 'burger'}.png" class="player-token-img" alt="${entry.token}">
+        <span class="player-name">${displayName}${readyTag}</span>
+      `;
+    } else {
+      playerItem.innerHTML = `
+        <span class="player-token">?</span>
+        <span class="player-name">${displayName}${readyTag}</span>
+      `;
+    }
+    playerList.appendChild(playerItem);
+  });
+}
+
+function removeLobbySlot(peerId) {
+  delete gameState.connections[peerId];
+  // Rebuild roster: host first, then remaining guests in join order
+  const hostEntry = gameState.lobbyRoster[0] || { peerId: 'host', name: 'Player 1', token: gameState.selectedToken, ready: true };
+  const guests = Object.entries(gameState.connections)
+    .sort((a, b) => a[1].playerIndex - b[1].playerIndex)
+    .map(([pid, slot], i) => {
+      slot.playerIndex = i + 1;
+      return { peerId: pid, name: slot.name, token: slot.token, ready: slot.ready };
+    });
+  gameState.lobbyRoster = [hostEntry, ...guests];
+  removePlayerFromLobby(peerId);
+  sendLobbyState();
+  renderLobbyRoster();
 }
 
 function sendPlayerAction(action, data) {
@@ -1076,9 +1299,14 @@ tokenOptions.forEach(option => {
       }
     }
 
-    // If in multiplayer mode and token is selected, send to opponent
-    if (gameState.gameMode === 'multiplayer' && gameState.conn) {
-      sendTokenSelected();
+    // If in multiplayer mode and token is selected, sync lobby state
+    if (gameState.gameMode === 'multiplayer') {
+      if (gameState.isHost) {
+        if (gameState.lobbyRoster[0]) gameState.lobbyRoster[0].token = gameState.selectedToken;
+        sendLobbyState();
+      } else if (gameState.conn) {
+        sendTokenSelected();
+      }
       updateStartButton();
     } else {
       updateStartButton();
@@ -1121,6 +1349,20 @@ if (joinBtn && joinCodeInput) {
       joinBtn.click();
     }
   });
+}
+
+// Max players selector (host only - guests can't change the cap)
+const maxPlayersSelect = document.getElementById('maxPlayersSelect');
+const maxPlayersSection = document.getElementById('maxPlayersSection');
+if (maxPlayersSelect) {
+  maxPlayersSelect.addEventListener('change', () => {
+    gameState.maxPlayers = parseInt(maxPlayersSelect.value, 10) || 2;
+    sendLobbyState();
+    console.log('Max players set to:', gameState.maxPlayers);
+  });
+}
+if (maxPlayersSection && !gameState.isHost) {
+  maxPlayersSection.style.display = 'none';
 }
 
 // Fake game join functionality
@@ -1952,19 +2194,18 @@ function updateStartButton() {
       return;
     }
 
-    // For host: check if opponent has selected token and is ready
+    // For host: check if all joined players have selected a token and are ready
     if (!hasToken) {
       console.log('Host has not selected token - cannot start');
       canStartMultiplayer = false;
     } else {
-      const hasOpponent = gameState.conn !== null;
-      const opponentPlayerItem = document.querySelector('.player-item:not(#hostPlayer)');
-      const opponentHasToken = opponentPlayerItem && opponentPlayerItem.querySelector('.player-token-img');
-      const opponentIsReady = gameState.opponentReady;
+      const hasOpponent = Object.keys(gameState.connections).length > 0;
+      const guests = gameState.lobbyRoster.slice(1).filter(Boolean);
+      const allGuestsReady = guests.length > 0 && guests.every(g => g.token && g.ready);
 
-      console.log('Host check - hasOpponent:', hasOpponent, 'opponentHasToken:', !!opponentHasToken, 'opponentIsReady:', opponentIsReady);
+      console.log('Host check - hasOpponent:', hasOpponent, 'guests:', guests.length, 'allGuestsReady:', allGuestsReady);
 
-      if (hasOpponent && opponentHasToken && opponentIsReady) {
+      if (hasOpponent && allGuestsReady) {
         canStartMultiplayer = true;
       } else {
         canStartMultiplayer = false;
@@ -2188,7 +2429,8 @@ if (startGameBtn) {
       { token: 'Shoe', model: 'Models/Shoe/shoe.glb' },
       { token: 'Cheeseburger', model: 'Models/Cheeseburger/cheeseburger.glb' },
       { token: 'CoffeeCup', model: 'Models/CoffeeCup/coffee.gltf' },
-      { token: 'Football', model: 'Models/Football/football.glb' }
+      { token: 'Football', model: 'Models/Football/football.glb' },
+      { token: 'WhiteGirlIdle', model: 'Models/WhiteGirlIdle/Standing Idle.fbx' }
     ];
     
     // Filter out the player's selected token
@@ -7116,10 +7358,13 @@ if (sendChatBtn && chatInput) {
 
       // Send chat message to opponent in multiplayer mode
       if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.conn.open) {
+        const myName = (gameState.isHost
+          ? 'Player 1'
+          : (gameState.lobbyRoster[gameState.myPlayerIndex]?.name || 'Player 2'));
         gameState.conn.send({
           type: 'CHAT_MESSAGE',
           message: message,
-          sender: gameState.isHost ? 'Host' : 'Player 2'
+          sender: myName
         });
       }
     }
