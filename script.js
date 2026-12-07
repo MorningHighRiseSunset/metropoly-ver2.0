@@ -1475,12 +1475,181 @@ if (joinTokenCancelBtn) {
   });
 }
 
+// ===== GAMES IN PROGRESS — deterministic simulated lobby directory =====
+// Lobbies are generated from a seed based on the current 30-minute bucket in
+// Phoenix time (America/Phoenix, UTC-7, no DST). Same bucket = same lobby list
+// for every visitor, so the directory looks shared and survives refreshes.
+const GAMES_PAGE_SIZE = 8;
+const GAMES_BUCKET_MS = 30 * 60 * 1000;
+const GAMES_LOAD_DELAY_MS = 1200;
+
+const GAMES_TOKEN_INFO = [
+  { token: 'Bentley', img: 'tokenimages/bentley.png' },
+  { token: 'Helicopter', img: 'tokenimages/helicopter.png' },
+  { token: 'TopHat', img: 'tokenimages/top_hat.png' },
+  { token: 'Shoe', img: 'tokenimages/shoe.png' },
+  { token: 'Cheeseburger', img: 'tokenimages/burger.png' },
+  { token: 'CoffeeCup', img: 'tokenimages/coffee.png' },
+  { token: 'Football', img: 'tokenimages/football.png' },
+  { token: 'WhiteGirlIdle', img: 'tokenimages/whitegirlmodel.png' }
+];
+
+// Glendale, AZ activity curve — active lobbies by hour of day (Phoenix time)
+const GAMES_ACTIVITY_CURVE = [
+  5, 4, 4, 5, 7, 10, 14, 18, 22, 24, 25, 26, 24, 23, 24, 25, 27, 31, 36, 40, 38, 32, 24, 16
+];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gamesCurrentBucket() {
+  // Phoenix is always UTC-7 (no DST)
+  return Math.floor((Date.now() - 7 * 60 * 60 * 1000) / GAMES_BUCKET_MS);
+}
+
+function gamesPhoenixHour() {
+  const phoenixMs = Date.now() - 7 * 60 * 60 * 1000;
+  return new Date(phoenixMs).getUTCHours();
+}
+
+function generateLobbyDirectory() {
+  const bucket = gamesCurrentBucket();
+  const hour = gamesPhoenixHour();
+  const rng = mulberry32((bucket * 2654435761) >>> 0);
+
+  const base = GAMES_ACTIVITY_CURVE[hour];
+  const target = Math.max(3, Math.round(base * (0.85 + rng() * 0.3)));
+
+  const lobbies = [];
+  let guard = 0;
+  while (lobbies.length < target && guard++ < target * 80) {
+    // Lobby lifetime: created 0-18h ago, lives 2-17h. Only keep still-active ones.
+    const createdAgo = Math.floor(rng() * 36);
+    const lifespan = 4 + Math.floor(rng() * 30);
+    if (createdAgo > lifespan) continue;
+
+    const playerCount = 1 + Math.floor(rng() * 6); // 1-6 seated players
+    const pool = GAMES_TOKEN_INFO.slice();
+    const seated = [];
+    for (let i = 0; i < playerCount; i++) {
+      seated.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    }
+
+    const r = rng();
+    const status = r < 0.58 ? 'In Lobby' : r < 0.85 ? 'In Game' : 'Full';
+
+    lobbies.push({
+      tokens: seated.map(t => t.token),
+      imgs: seated.map(t => t.img),
+      status,
+      sortKey: rng()
+    });
+  }
+
+  lobbies.sort((a, b) => a.sortKey - b.sortKey);
+  return lobbies;
+}
+
+const gamesListEl = document.getElementById('gamesList');
+let gamesDirectory = [];
+let gamesRendered = 0;
+let gamesLoadingMore = false;
+
+function renderGameItem(lobby) {
+  const item = document.createElement('div');
+  item.className = 'game-item';
+  item.dataset.takenTokens = lobby.tokens.join(',');
+  item.dataset.gameStatus = lobby.status;
+
+  const playersHtml = lobby.tokens.map((t, i) =>
+    `<div class="game-player"><img src="${lobby.imgs[i]}" alt="${t}"><span>P${i + 1}</span></div>`
+  ).join('');
+
+  let statusClass = '';
+  let btnHtml = '';
+  if (lobby.status === 'In Lobby') {
+    btnHtml = '<button class="game-join-btn">Join</button>';
+  } else if (lobby.status === 'In Game') {
+    statusClass = 'game-status-ingame';
+    btnHtml = '<button class="game-join-btn game-join-btn-disabled">In Game</button>';
+  } else {
+    statusClass = 'game-status-full';
+    btnHtml = '<button class="game-join-btn game-join-btn-disabled">Full</button>';
+  }
+
+  item.innerHTML = `
+    <div class="game-players">${playersHtml}</div>
+    <span class="game-status ${statusClass}">${lobby.status}</span>
+    ${btnHtml}
+  `;
+  return item;
+}
+
+function appendGamesBatch() {
+  const end = Math.min(gamesRendered + GAMES_PAGE_SIZE, gamesDirectory.length);
+  const frag = document.createDocumentFragment();
+  for (; gamesRendered < end; gamesRendered++) {
+    frag.appendChild(renderGameItem(gamesDirectory[gamesRendered]));
+  }
+  gamesListEl.appendChild(frag);
+  setupGameJoinButtons();
+}
+
+function renderGamesProgress() {
+  gamesDirectory = generateLobbyDirectory();
+  gamesRendered = 0;
+  gamesListEl.innerHTML = '';
+  const loader = document.getElementById('gamesListLoader');
+  if (loader) loader.remove();
+  appendGamesBatch();
+}
+
+function ensureGamesListLoader() {
+  let loader = document.getElementById('gamesListLoader');
+  if (!loader) {
+    loader = document.createElement('div');
+    loader.id = 'gamesListLoader';
+    loader.className = 'games-list-loader';
+    loader.innerHTML = '<span></span><span></span><span></span>';
+  }
+  return loader;
+}
+
+// Infinite-scroll style lazy loading: near the bottom, show a brief 3-dot
+// loader, then append the next batch of lobbies.
+const gamesScrollContainer = gamesProgressOverlay
+  ? gamesProgressOverlay.querySelector('.games-progress-container')
+  : null;
+if (gamesScrollContainer) {
+  gamesScrollContainer.addEventListener('scroll', () => {
+    if (gamesLoadingMore || gamesRendered >= gamesDirectory.length) return;
+    const nearBottom = gamesScrollContainer.scrollTop + gamesScrollContainer.clientHeight
+      >= gamesScrollContainer.scrollHeight - 40;
+    if (!nearBottom) return;
+
+    gamesLoadingMore = true;
+    gamesListEl.appendChild(ensureGamesListLoader());
+    setTimeout(() => {
+      const loader = document.getElementById('gamesListLoader');
+      if (loader) loader.remove();
+      appendGamesBatch();
+      gamesLoadingMore = false;
+    }, GAMES_LOAD_DELAY_MS);
+  });
+}
+
 // Games in Progress button
 if (gamesProgressBtn) {
   gamesProgressBtn.addEventListener('click', () => {
+    renderGamesProgress();
     gamesProgressOverlay.style.display = 'flex';
-    // Re-setup join buttons when overlay opens
-    setTimeout(() => setupGameJoinButtons(), 100);
   });
 }
 
