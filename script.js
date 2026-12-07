@@ -2628,7 +2628,7 @@ function loadPlayerToken(player, index) {
 
       // Different scale for different tokens based on their native size
       if (player.token === 'WhiteGirlIdle') {
-        tokenModel.scale.set(0.00005, 0.00005, 0.00005); // Original scale that was good
+        tokenModel.scale.set(0.000025, 0.000025, 0.000025); // Half size
       } else if (player.token === 'Helicopter') {
         tokenModel.scale.set(0.002, 0.002, 0.002); // Smaller helicopter
       } else if (player.token === 'Bentley') {
@@ -2806,7 +2806,7 @@ function loadWalkModel(player, index, baseModel) {
           const walkClip = clip.clone();
           walkClip.name = 'Walk';
           const walkAction = playerAnimations[index].mixer.clipAction(walkClip, baseModel);
-          walkAction.timeScale = 0.7; // Slower walk animation speed
+          walkAction.timeScale = 2.5; // Much faster walk animation speed
           playerAnimations[index].animations['Walk'] = walkAction;
         });
       }
