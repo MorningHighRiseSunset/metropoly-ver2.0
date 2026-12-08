@@ -1314,6 +1314,17 @@ tokenOptions.forEach(option => {
   });
 });
 
+// Lobby burger menu (mobile) — toggles secondary options
+const lobbyBurger = document.getElementById('lobbyBurger');
+const lobbyCollapsible = document.getElementById('lobbyCollapsible');
+if (lobbyBurger && lobbyCollapsible) {
+  lobbyBurger.addEventListener('click', () => {
+    const open = lobbyCollapsible.classList.toggle('open');
+    lobbyBurger.classList.toggle('open', open);
+    lobbyBurger.textContent = open ? '✕ Close' : '☰ Options';
+  });
+}
+
 // Copy invite link
 if (copyBtn && inviteLink) {
   copyBtn.addEventListener('click', () => {
@@ -2266,12 +2277,6 @@ function initializeGame() {
     if (aiMovesTitle) {
       aiMovesTitle.textContent = 'Player Moves';
     }
-
-    // Hide video chat panels for fake games
-    const videoPanels = document.querySelectorAll('.sidebar-panel--video');
-    videoPanels.forEach(panel => {
-      panel.style.display = 'none';
-    });
   }
 
   // Start the animation loop
@@ -2870,7 +2875,7 @@ function loadPlayerToken(player, index) {
 
       // Different scale for different tokens based on their native size
       if (player.token === 'WhiteGirlIdle') {
-        tokenModel.scale.set(0.00006, 0.00006, 0.00006); // One size bigger
+        tokenModel.scale.set(0.00003, 0.00003, 0.00003); // One size bigger
       } else if (player.token === 'Helicopter') {
         tokenModel.scale.set(0.002, 0.002, 0.002); // Smaller helicopter
       } else if (player.token === 'Bentley') {

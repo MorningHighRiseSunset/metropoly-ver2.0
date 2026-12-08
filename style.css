@@ -69,13 +69,33 @@ body {
   backdrop-filter: blur(2px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  padding: 6px 16px;
-  max-width: 750px;
-  width: 90%;
+  padding: 20px 24px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 620px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+/* Burger menu for secondary lobby options (mobile only) */
+.lobby-burger {
+  display: none;
+  width: 100%;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.lobby-burger.open {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .games-progress-section {
@@ -2824,4 +2844,32 @@ body {
 .max-players-select:focus {
   outline: none;
   border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* ===== LOBBY: bigger text + two-column layout ===== */
+@media (min-width: 769px) {
+  .lobby-title { font-size: 2.4rem; }
+  .lobby-subtitle { font-size: 0.95rem; }
+  .lobby-container h3 { font-size: 1.05rem; }
+  .token-option span { font-size: 0.72rem; }
+  .token-option img { width: 44px; height: 44px; }
+  .lobby-label, .invite-label, .join-label, .max-players-label { font-size: 0.9rem; }
+  .invite-link, .join-code-input { font-size: 0.9rem; }
+  #playerList .player-name { font-size: 0.9rem; }
+  #playerList .player-money { font-size: 0.85rem; }
+}
+
+/* Sidebar must scroll so video chat is never clipped */
+.players-sidebar { overflow-y: auto; }
+
+@media (max-width: 768px) {
+  .lobby-burger { display: block; }
+  .lobby-collapsible { display: none; }
+  .lobby-collapsible.open { display: flex; flex-direction: column; gap: 10px; }
+}
+.lobby-collapsible { display: flex; flex-direction: column; gap: 20px; }
+
+@media (max-width: 768px) {
+  .lobby-collapsible { display: none; }
+  .lobby-collapsible.open { display: flex; flex-direction: column; gap: 10px; }
 }

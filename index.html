@@ -92,8 +92,11 @@
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Multiplayer Options -->
+      <!-- Container 2: Multiplayer options -->
+      <div class="lobby-container">
+        <button class="lobby-burger" id="lobbyBurger" type="button">☰ Options</button>
         <div class="multiplayer-section">
           <div class="lobby-info-panel" id="lobbyInfoPanel">
             <div class="lobby-id-display">
@@ -103,35 +106,37 @@
             <div class="connection-status" id="connectionStatus">Waiting for opponent...</div>
           </div>
 
-          <div class="invite-section">
-            <p class="invite-label">Share this link to invite opponents</p>
-            <div class="invite-link-container">
-              <input type="text" class="invite-link" id="inviteLink" readonly>
-              <button class="copy-btn" id="copyBtn">Copy</button>
+          <div class="lobby-collapsible" id="lobbyCollapsible">
+            <div class="invite-section">
+              <p class="invite-label">Share this link to invite opponents</p>
+              <div class="invite-link-container">
+                <input type="text" class="invite-link" id="inviteLink" readonly>
+                <button class="copy-btn" id="copyBtn">Copy</button>
+              </div>
             </div>
-          </div>
 
-          <div class="join-section">
-            <p class="join-label">Or join with lobby code</p>
-            <div class="join-code-container">
-              <input type="text" class="join-code-input" id="joinCodeInput" placeholder="Enter lobby code" maxlength="6">
-              <button class="join-btn" id="joinBtn">Join</button>
+            <div class="join-section">
+              <p class="join-label">Or join with lobby code</p>
+              <div class="join-code-container">
+                <input type="text" class="join-code-input" id="joinCodeInput" placeholder="Enter lobby code" maxlength="6">
+                <button class="join-btn" id="joinBtn">Join</button>
+              </div>
             </div>
-          </div>
 
-          <div class="max-players-section" id="maxPlayersSection">
-            <label class="max-players-label" for="maxPlayersSelect">Max players</label>
-            <select class="max-players-select" id="maxPlayersSelect">
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-            </select>
-          </div>
+            <div class="max-players-section" id="maxPlayersSection">
+              <label class="max-players-label" for="maxPlayersSelect">Max players</label>
+              <select class="max-players-select" id="maxPlayersSelect">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </div>
 
-          <div class="games-progress-section">
-            <button class="games-progress-btn" id="gamesProgressBtn">Games in Progress</button>
+            <div class="games-progress-section">
+              <button class="games-progress-btn" id="gamesProgressBtn">Games in Progress</button>
+            </div>
           </div>
 
           <div class="ai-section" id="aiSection" style="display: block;">
