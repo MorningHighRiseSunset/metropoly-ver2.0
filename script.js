@@ -1738,7 +1738,7 @@ const GAMES_TOKEN_INFO = [
 
 // Glendale, AZ activity curve — active lobbies by hour of day (Phoenix time)
 const GAMES_ACTIVITY_CURVE = [
-  5, 4, 4, 5, 7, 10, 14, 18, 22, 24, 25, 26, 24, 23, 24, 25, 27, 31, 36, 40, 38, 32, 24, 16
+  2, 2, 2, 3, 3, 6, 12, 16, 20, 23, 24, 25, 23, 22, 23, 24, 26, 30, 35, 39, 37, 31, 23, 15
 ];
 
 function mulberry32(seed) {
@@ -1767,7 +1767,7 @@ function generateLobbyDirectory() {
   const rng = mulberry32((bucket * 2654435761) >>> 0);
 
   const base = GAMES_ACTIVITY_CURVE[hour];
-  const target = Math.max(3, Math.round(base * (0.85 + rng() * 0.3)));
+  const target = Math.max(2, Math.round(base * (0.85 + rng() * 0.3)));
 
   const lobbies = [];
   let guard = 0;
