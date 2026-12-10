@@ -372,6 +372,8 @@ function place(spot){
   state.bets={...state.bets, [spot]:(state.bets[spot]??0)+state.chip};
   state.bankroll-=state.chip; state.outcome=null;
   state.playerHand=[]; state.bankerHand=[];
+  const spotNames={"player-4":"Player","banker-4":"Banker","tie":"Tie"};
+  addLog(`Bet $${state.chip.toLocaleString()} on ${spotNames[spot]||spot} — total on spot: $${state.bets[spot].toLocaleString()}`);
   render();
   syncBalanceToParent();
 }
