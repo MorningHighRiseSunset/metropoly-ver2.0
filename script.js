@@ -6078,9 +6078,16 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
         // because turns rotate and current player might be AI
         const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
         if (playerToUpdate) {
+          const before = playerToUpdate.money;
           playerToUpdate.money = Math.max(0, Math.round(newBalance * 100) / 100); // Round to 2 decimal places
+          // Persistent trace so balance bugs can be diagnosed after the fact:
+          // dump with JSON.stringify(window.__casinoSyncLog) in the console
+          (window.__casinoSyncLog = window.__casinoSyncLog || []).push({
+            t: Date.now(), game: gameType, player: playerToUpdate.name,
+            iframeBalance: newBalance, moneyBefore: before, moneyAfter: playerToUpdate.money
+          });
           syncMultiplayerMoney();
-          console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${playerToUpdate.money}`);
+          console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${before} -> $${playerToUpdate.money}`);
           updatePlayerMoney();
           updatePlayersList();
         }
@@ -6145,9 +6152,14 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       // In fake games, always update the human player's balance
       const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
       if (playerToUpdate) {
+        const before = playerToUpdate.money;
         playerToUpdate.money = Math.max(0, Math.round(casinoBalance * 100) / 100); // Round to 2 decimal places
+        (window.__casinoSyncLog = window.__casinoSyncLog || []).push({
+          t: Date.now(), game: gameType, player: playerToUpdate.name,
+          iframeBalance: casinoBalance, moneyBefore: before, moneyAfter: playerToUpdate.money, via: 'close'
+        });
         syncMultiplayerMoney();
-        console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance} to ${playerToUpdate.name}`);
+        console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance} to ${playerToUpdate.name} ($${before} -> $${playerToUpdate.money})`);
         updatePlayerMoney();
       }
     } else {
