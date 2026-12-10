@@ -2275,6 +2275,7 @@ function updateStartButton() {
 // Initialize game logic (shared between host and guest)
 function initializeGame() {
   gameState.gameStarted = true;
+  (gameState.players || []).forEach(instrumentPlayerMoney);
 
   // Reset game over flag
   window.gameOverShown = false;
@@ -2528,7 +2529,36 @@ if (startGameBtn) {
 }
 
 // Update players list in UI
+// Watch every player's money field so ANY balance mutation is traced with
+// the calling function's stack - used to hunt down mystery balance changes.
+// Dump the trace with: JSON.stringify(window.__moneyTrace)
+function instrumentPlayerMoney(player) {
+  if (!player || player.__moneyWatched) return;
+  let val = player.money;
+  Object.defineProperty(player, 'money', {
+    get() { return val; },
+    set(v) {
+      const old = val;
+      val = v;
+      if (old !== v) {
+        const stack = (new Error().stack || '').split('\n').slice(2, 5)
+          .map(s => s.trim().replace(/^at\s+/, '').replace(/\s*\(.*$/, ''))
+          .filter(Boolean).join(' <- ');
+        console.log(`[MONEY TRACE] ${player.name}: $${old} -> $${v} @ ${stack}`);
+        (window.__moneyTrace = window.__moneyTrace || []).push({
+          t: Date.now(), player: player.name, old, v, stack
+        });
+      }
+    },
+    configurable: true,
+    enumerable: true
+  });
+  player.__moneyWatched = true;
+}
+
 function updatePlayersList() {
+  // Instrument money watchers before any early return so every player is covered
+  (gameState.players || []).forEach(instrumentPlayerMoney);
   if (!playersList) return;
   playersList.innerHTML = '';
   
@@ -2544,6 +2574,7 @@ function updatePlayersList() {
   };
   
   gameState.players.forEach((player, index) => {
+    instrumentPlayerMoney(player);
     if (!Number.isFinite(player.money)) {
       console.warn(`[BALANCE] Corrected non-finite balance for ${player.name} (was ${player.money})`);
       player.money = 0;
