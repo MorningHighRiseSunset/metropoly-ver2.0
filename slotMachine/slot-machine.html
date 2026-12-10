@@ -756,7 +756,7 @@
     // Minigame initialization function for main game integration
     window.initSlotsMinigame = function(container, initialBalance, syncCasinoBalance) {
       // Update balance with main game's balance
-      balance = typeof initialBalance === 'number' ? initialBalance : 2500;
+      balance = Number.isFinite(initialBalance) ? initialBalance : 2500;
       updateMainGameBalance = typeof syncCasinoBalance === 'function' ? syncCasinoBalance : null;
 
       // Expose balance for main game to read

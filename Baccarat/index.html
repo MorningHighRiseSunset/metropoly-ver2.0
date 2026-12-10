@@ -373,13 +373,22 @@ function place(spot){
   state.bankroll-=state.chip; state.outcome=null;
   state.playerHand=[]; state.bankerHand=[];
   render();
+  syncBalanceToParent();
 }
 function clearBets(){
   if(state.phase!=="betting") return;
   const returned=Object.values(state.bets).reduce((s,n)=>s+(n??0),0);
   state.bets={}; state.bankroll+=returned; document.getElementById("deal").textContent="Deal"; addLog("Bets cleared"); render();
+  syncBalanceToParent();
 }
-function newShoe(){ if(state.phase!=="betting") return; state.shoe=makeShoe(); state.road=[]; state.bets={}; addLog("New eight-deck shoe"); render(); }
+function newShoe(){
+  if(state.phase!=="betting") return;
+  // Refund any placed bets before wiping them
+  const returned=Object.values(state.bets).reduce((s,n)=>s+(n??0),0);
+  state.bankroll+=returned;
+  state.shoe=makeShoe(); state.road=[]; state.bets={}; addLog("New eight-deck shoe"); render();
+  syncBalanceToParent();
+}
 
 let dealStep = 0;
 let player=[], banker=[];
@@ -483,10 +492,14 @@ function dealNextCard(){
 
       // Clear bets if they lost, keep them if they won (baccarat rules)
       if(outcome==="player" && playerBet>0){
-        state.bets = {"player-4": state.bets["player-4"]};
+        const keptBet = state.bets["player-4"];
+        state.bets = {"player-4": keptBet};
+        state.bankroll -= keptBet; // Re-stake the standing bet (its stake was already returned in the payout)
         addLog(`PLAYER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "player-win");
       } else if(outcome==="banker" && bankerBet>0){
-        state.bets = {"banker-4": state.bets["banker-4"]};
+        const keptBet = state.bets["banker-4"];
+        state.bets = {"banker-4": keptBet};
+        state.bankroll -= keptBet; // Re-stake the standing bet
         addLog(`BANKER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "banker-win");
       } else if(outcome==="tie" && tieBet>0){
         state.bets={};
@@ -704,7 +717,7 @@ window.initBaccaratMinigame = function(container, initialBalance, balanceCallbac
     // Wait for DOM to be ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-            state.bankroll = initialBalance || 0;
+            state.bankroll = Number.isFinite(initialBalance) ? initialBalance : 0;
             state.bets = {};
             state.phase = "betting";
             console.log('[BACCARAT DEBUG] Set state.bankroll to:', state.bankroll);
@@ -732,7 +745,7 @@ window.initBaccaratMinigame = function(container, initialBalance, balanceCallbac
         });
     } else {
         // DOM is already ready
-        state.bankroll = initialBalance || 0;
+        state.bankroll = Number.isFinite(initialBalance) ? initialBalance : 0;
         state.bets = {};
         state.phase = "betting";
         state.road = []; // Clear beadplate on initialization

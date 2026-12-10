@@ -700,7 +700,7 @@ window.initPokerMinigame = function(container, initialBalance, balanceCallback) 
     console.log('[POKER DEBUG] Initial balance received:', initialBalance);
     console.log('[POKER DEBUG] Balance callback received:', balanceCallback);
     
-    state.chips = initialBalance || 1000;
+    state.chips = Number.isFinite(initialBalance) ? initialBalance : 1000;
     console.log('[POKER DEBUG] Set state.chips to:', state.chips);
     
     syncBetUI();

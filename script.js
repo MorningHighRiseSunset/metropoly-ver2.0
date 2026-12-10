@@ -6078,7 +6078,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
         // because turns rotate and current player might be AI
         const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
         if (playerToUpdate) {
-          playerToUpdate.money = Math.round(newBalance * 100) / 100; // Round to 2 decimal places
+          playerToUpdate.money = Math.max(0, Math.round(newBalance * 100) / 100); // Round to 2 decimal places
           syncMultiplayerMoney();
           console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${playerToUpdate.money}`);
           updatePlayerMoney();
@@ -6094,34 +6094,40 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       const initialBalance = playerForBalance ? playerForBalance.money : currentPlayer.money;
 
       // console.log(`[CASINO DEBUG] Attempting to initialize ${gameType} minigame with balance: ${initialBalance}`);
+      let initCalled = false;
       if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) {
         // console.log(`[CASINO DEBUG] Found initBlackjackMinigame function`);
         iframeWindow.initBlackjackMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        initCalled = true;
       } else if (gameType === 'poker' && iframeWindow.initPokerMinigame) {
         // console.log(`[CASINO DEBUG] Found initPokerMinigame function`);
         // console.log(`[CASINO DEBUG] Calling initPokerMinigame with balance: ${initialBalance}`);
         iframeWindow.initPokerMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        initCalled = true;
         // console.log(`[CASINO DEBUG] initPokerMinigame call completed`);
       } else if (gameType === 'roulette' && iframeWindow.initRouletteMinigame) {
         // console.log(`[CASINO DEBUG] Found initRouletteMinigame function`);
         iframeWindow.initRouletteMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        initCalled = true;
       } else if (gameType === 'craps' && iframeWindow.initCrapsMinigame) {
         iframeWindow.initCrapsMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        initCalled = true;
       } else if (gameType === 'slots' && iframeWindow.initSlotsMinigame) {
         iframeWindow.initSlotsMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        initCalled = true;
       } else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) {
         iframeWindow.initBaccaratMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
-      } else {
-        // console.log(`[CASINO DEBUG] No init function found for ${gameType}, using postMessage fallback`);
+        initCalled = true;
       }
 
-      // Send initial balance via postMessage
-      // console.log(`[CASINO DEBUG] Sending postMessage with balance: ${initialBalance}`);
-      iframeWindow.postMessage({
-        type: 'SET_BALANCE',
-        balance: initialBalance
-      }, '*');
-      
+      if (!initCalled) {
+        // console.log(`[CASINO DEBUG] No init function found for ${gameType}, using postMessage fallback`);
+        iframeWindow.postMessage({
+          type: 'SET_BALANCE',
+          balance: initialBalance
+        }, '*');
+      }
+
     } catch (e) {
       console.error(`[CASINO DEBUG] Error initializing casino game:`, e);
     }
@@ -6139,7 +6145,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       // In fake games, always update the human player's balance
       const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
       if (playerToUpdate) {
-        playerToUpdate.money = Math.round(casinoBalance * 100) / 100; // Round to 2 decimal places
+        playerToUpdate.money = Math.max(0, Math.round(casinoBalance * 100) / 100); // Round to 2 decimal places
         syncMultiplayerMoney();
         console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance} to ${playerToUpdate.name}`);
         updatePlayerMoney();

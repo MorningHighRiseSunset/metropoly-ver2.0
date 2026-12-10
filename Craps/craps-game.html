@@ -626,7 +626,7 @@
     <script>
         // Initialize function for main game integration - defined immediately
         window.initCrapsMinigame = function(container, initialBalance, balanceCallback) {
-            balance = initialBalance || 1000;
+            balance = Number.isFinite(initialBalance) ? initialBalance : 1000;
             updateBalance();
 
             // Listen for balance from parent window

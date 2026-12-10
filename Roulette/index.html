@@ -565,7 +565,7 @@
       console.log('[ROULETTE DEBUG] Balance callback received:', syncCasinoBalance);
       
       // Update balance with main game's balance
-      balance = typeof playerMoney === 'number' ? playerMoney : 1000;
+      balance = Number.isFinite(playerMoney) ? playerMoney : 1000;
       console.log('[ROULETTE DEBUG] Set balance to:', balance);
       
       updateMainGameBalance = typeof syncCasinoBalance === 'function' ? syncCasinoBalance : null;
