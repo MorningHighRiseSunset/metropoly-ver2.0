@@ -111,6 +111,12 @@ aside { width:100%; display:flex; flex-direction:column; gap:12px; }
 .bead.banker { background:var(--banker); color:var(--bg); }
 .bead.tie { background:var(--tie); color:var(--bg); }
 .bead.latest { box-shadow:0 0 0 2px var(--gold), 0 0 8px rgba(201,162,39,.6); transform:scale(1.15); }
+.game-log { max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:3px; font-size:11px; line-height:1.4; scrollbar-width:thin; }
+.log-entry { padding:3px 6px; border-radius:6px; background:rgba(255,255,255,.04); color:#d8d8d8; word-wrap:break-word; }
+.log-entry.log-player-win, .log-entry.log-player { color:#7CFC9A; }
+.log-entry.log-banker-win, .log-entry.log-banker { color:#ffd76a; }
+.log-entry.log-tie { color:#7EC8FF; }
+.log-entry.log-info { color:#9a9a9a; font-style:italic; }
 .tray { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
 .chip {
   position:relative; flex-shrink:0; border-radius:50%; font-family:var(--display);
@@ -239,6 +245,10 @@ body.iframe-mode .close-btn {
       <div class="panel">
         <h2>Bead plate</h2>
         <div class="beads" id="road"></div>
+      </div>
+      <div class="panel">
+        <h2>Game log</h2>
+        <div class="game-log" id="gameLog"></div>
       </div>
       <p class="help">Place bets on Player (position 4) or Banker (position 4). Player pays even money. Banker pays 0.95 after 5% commission. Tie pays 9 for 1.</p>
     </aside>
@@ -692,6 +702,17 @@ function render(){
     b.addEventListener("click",()=>{ state.chip=v; render(); });
     tray.appendChild(b);
   });
+  const logEl=document.getElementById("gameLog");
+  if(logEl){
+    logEl.replaceChildren();
+    state.gameLogs.slice(0,40).forEach(entry=>{
+      const d=document.createElement("div");
+      d.className="log-entry log-"+(entry.type||"normal");
+      d.textContent=entry.message;
+      logEl.appendChild(d);
+    });
+    logEl.scrollTop=0;
+  }
   drawFelt();
 }
 
