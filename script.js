@@ -161,16 +161,10 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
       // Get local stream first, then answer the call
       navigator.mediaDevices.getUserMedia({ video: true, audio: true })
         .then((localStream) => {
-          const localVideo = document.getElementById('localVideo');
-          if (localVideo) {
-            localVideo.srcObject = localStream;
-          }
+          setLocalVideoStream(localStream);
           call.answer(localStream);
           gameState.currentCall = call;
-          const startVideoCall = document.getElementById('startVideoCall');
-          const endVideoCall = document.getElementById('endVideoCall');
-          if (startVideoCall) startVideoCall.style.display = 'none';
-          if (endVideoCall) endVideoCall.style.display = 'block';
+          setVideoCallActive(true);
           document.body.classList.add('video-call-active');
           const mobileMenu = document.getElementById('mobileMenu');
           if (mobileMenu) {
@@ -183,32 +177,17 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         })
         .catch((err) => {
           console.error('Error getting local stream:', err);
-          const connectionStatus = document.getElementById('connectionStatus');
-          if (connectionStatus) {
-            connectionStatus.textContent = 'Error: Could not access camera';
-          }
+          setVideoStatus('Error: Could not access camera');
         });
 
       call.on('stream', (remoteStream) => {
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
+        setRemoteVideoStream(remoteStream);
+        setVideoStatus('Video call connected');
       });
 
       call.on('close', () => {
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        const startVideoCall = document.getElementById('startVideoCall');
-        const endVideoCall = document.getElementById('endVideoCall');
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
+        setVideoStatus('Call ended');
+        setVideoCallActive(false);
         document.body.classList.remove('video-call-active');
         const mobileMenu = document.getElementById('mobileMenu');
         if (mobileMenu) mobileMenu.classList.remove('video-call-active');
@@ -306,16 +285,10 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
       // Get local stream first, then answer the call
       navigator.mediaDevices.getUserMedia({ video: true, audio: true })
         .then((localStream) => {
-          const localVideo = document.getElementById('localVideo');
-          if (localVideo) {
-            localVideo.srcObject = localStream;
-          }
+          setLocalVideoStream(localStream);
           call.answer(localStream);
           gameState.currentCall = call;
-          const startVideoCall = document.getElementById('startVideoCall');
-          const endVideoCall = document.getElementById('endVideoCall');
-          if (startVideoCall) startVideoCall.style.display = 'none';
-          if (endVideoCall) endVideoCall.style.display = 'block';
+          setVideoCallActive(true);
           document.body.classList.add('video-call-active');
           const mobileMenu = document.getElementById('mobileMenu');
           if (mobileMenu) {
@@ -328,32 +301,17 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         })
         .catch((err) => {
           console.error('Error getting local stream:', err);
-          const connectionStatus = document.getElementById('connectionStatus');
-          if (connectionStatus) {
-            connectionStatus.textContent = 'Error: Could not access camera';
-          }
+          setVideoStatus('Error: Could not access camera');
         });
 
       call.on('stream', (remoteStream) => {
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
+        setRemoteVideoStream(remoteStream);
+        setVideoStatus('Video call connected');
       });
 
       call.on('close', () => {
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        const startVideoCall = document.getElementById('startVideoCall');
-        const endVideoCall = document.getElementById('endVideoCall');
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
+        setVideoStatus('Call ended');
+        setVideoCallActive(false);
         document.body.classList.remove('video-call-active');
         const mobileMenu = document.getElementById('mobileMenu');
         if (mobileMenu) mobileMenu.classList.remove('video-call-active');
@@ -2608,6 +2566,30 @@ function addAIMove(playerName, action) {
 // Add opponent move (alias for addAIMove but more semantic for multiplayer)
 function addOpponentMove(playerName, action) {
   addAIMove(playerName, action);
+}
+
+// Video chat helpers — update every video panel (desktop sidebar + mobile menu)
+function setVideoStatus(text) {
+  document.querySelectorAll('.video-status').forEach(el => { el.textContent = text; });
+}
+function setLocalVideoStream(stream) {
+  document.querySelectorAll('.local-video').forEach(v => { v.srcObject = stream; });
+}
+function setRemoteVideoStream(stream) {
+  document.querySelectorAll('.remote-video').forEach(v => { v.srcObject = stream; });
+}
+function setVideoCallActive(active) {
+  document.querySelectorAll('.js-video-start').forEach(b => { b.style.display = active ? 'none' : ''; });
+  document.querySelectorAll('.js-video-end').forEach(b => { b.style.display = active ? '' : 'none'; });
+}
+function clearVideoStreams() {
+  document.querySelectorAll('.local-video').forEach(v => {
+    if (v.srcObject) {
+      v.srcObject.getTracks().forEach(track => track.stop());
+      v.srcObject = null;
+    }
+  });
+  document.querySelectorAll('.remote-video').forEach(v => { v.srcObject = null; });
 }
 
 // Add chat message
@@ -4959,6 +4941,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         let totalDice = diceResult1 + diceResult2;
 
         console.log('Dice results:', diceResult1, diceResult2, 'Total:', totalDice);
+        addAIMove(currentPlayer.name, `Rolled ${diceResult1} + ${diceResult2} = ${totalDice}`);
 
         // In multiplayer mode, send dice roll to opponent
         if (gameState.gameMode === 'multiplayer' && gameState.conn) {
@@ -5055,6 +5038,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
       let totalDice = diceResult1 + diceResult2;
 
       // console.log('Fallback dice results:', diceResult1, diceResult2, 'Total:', totalDice);
+      addAIMove(currentPlayer.name, `Rolled ${diceResult1} + ${diceResult2} = ${totalDice}`);
 
       // Move current player token
       let newPosition = (currentPlayer.position + totalDice) % 40;
@@ -6806,6 +6790,7 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
     owner.money += rent;
     syncMultiplayerMoney();
     console.log(`${playerPaying.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
+    addAIMove(playerPaying.name, `paid $${rent} rent to ${owner.name} for ${tile.name}`);
 
     // Clean up video and image
     const propertyVideo = document.getElementById('propertyVideo');
@@ -7003,6 +6988,7 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
     }
 
     console.log(`${player.name} bought ${tile.name} for $${tile.price}`);
+    addAIMove(player.name, `bought ${tile.name} for $${tile.price}`);
     updatePlayerMoney();
     updatePlayersList();
     updatePropertiesList();
@@ -7024,6 +7010,15 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
 });
 
 document.getElementById('propertyPassBtn').addEventListener('click', () => {
+  // Only log a "passed" move for the actual Pass action (not OK / Pay Rent)
+  if (document.getElementById('propertyPassBtn').textContent.trim() === 'Pass') {
+    const passPlayer = window.currentPropertyPlayer;
+    const passTile = window.currentPropertyTile;
+    if (passPlayer && passTile) {
+      addAIMove(passPlayer.name, `passed on ${passTile.name}`);
+    }
+  }
+
   // Stop video and audio before closing overlay
   const propertyVideo = document.getElementById('propertyVideo');
   propertyVideo.pause();
@@ -7483,19 +7478,11 @@ if (sendChatBtn && chatInput) {
   });
 }
 
-// Video chat buttons (placeholder - not yet implemented)
-// Video chat requires WebRTC peer-to-peer video connection via PeerJS
-// This is a complex feature that needs separate implementation
-const startVideoCall = document.getElementById('startVideoCall');
-const endVideoCall = document.getElementById('endVideoCall');
-const connectionStatus = document.getElementById('connectionStatus');
-
-if (startVideoCall) {
-  startVideoCall.addEventListener('click', async () => {
+// Video chat buttons — wired to every panel (desktop sidebar + mobile menu)
+document.querySelectorAll('.js-video-start').forEach(btn => {
+  btn.addEventListener('click', async () => {
     if (!gameState.peer || !gameState.opponentPeerId) {
-      if (connectionStatus) {
-        connectionStatus.textContent = 'Not connected to opponent';
-      }
+      setVideoStatus('Not connected to opponent');
       return;
     }
 
@@ -7506,40 +7493,27 @@ if (startVideoCall) {
         audio: true
       });
 
-      // Display local stream
-      const localVideo = document.getElementById('localVideo');
-      if (localVideo) {
-        localVideo.srcObject = localStream;
-      }
+      // Display local stream in all video panels
+      setLocalVideoStream(localStream);
 
       // Call opponent
       const call = gameState.peer.call(gameState.opponentPeerId, localStream);
       gameState.currentCall = call;
 
       call.on('stream', (remoteStream) => {
-        // Display remote stream
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
+        setRemoteVideoStream(remoteStream);
+        setVideoStatus('Video call connected');
       });
 
       call.on('close', () => {
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
+        setVideoStatus('Call ended');
+        setVideoCallActive(false);
         document.body.classList.remove('video-call-active');
         const mobileMenu = document.getElementById('mobileMenu');
         if (mobileMenu) mobileMenu.classList.remove('video-call-active');
       });
 
-      if (startVideoCall) startVideoCall.style.display = 'none';
-      if (endVideoCall) endVideoCall.style.display = 'block';
+      setVideoCallActive(true);
       document.body.classList.add('video-call-active');
       // Also add to mobile menu
       const mobileMenu = document.getElementById('mobileMenu');
@@ -7547,7 +7521,7 @@ if (startVideoCall) {
         mobileMenu.classList.add('video-call-active');
         mobileMenu.classList.remove('open'); // Close the menu
       }
-      if (connectionStatus) connectionStatus.textContent = 'Calling...';
+      setVideoStatus('Calling...');
 
       // Show minimize button
       const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
@@ -7555,28 +7529,16 @@ if (startVideoCall) {
 
     } catch (err) {
       console.error('Error starting video call:', err);
-      if (connectionStatus) {
-        connectionStatus.textContent = 'Error: ' + err.message;
-      }
+      setVideoStatus('Error: ' + err.message);
       alert('Could not access camera/microphone. Please ensure permissions are granted.');
     }
   });
-}
+});
 
-if (endVideoCall) {
-  endVideoCall.addEventListener('click', () => {
-    // Stop local video stream
-    const localVideo = document.getElementById('localVideo');
-    if (localVideo && localVideo.srcObject) {
-      localVideo.srcObject.getTracks().forEach(track => track.stop());
-      localVideo.srcObject = null;
-    }
-
-    // Clear remote video
-    const remoteVideo = document.getElementById('remoteVideo');
-    if (remoteVideo) {
-      remoteVideo.srcObject = null;
-    }
+document.querySelectorAll('.js-video-end').forEach(btn => {
+  btn.addEventListener('click', () => {
+    // Stop all local/remote video streams in every panel
+    clearVideoStreams();
 
     // Close PeerJS call
     if (gameState.currentCall) {
@@ -7584,21 +7546,20 @@ if (endVideoCall) {
       gameState.currentCall = null;
     }
 
-    if (connectionStatus) {
-      connectionStatus.textContent = 'Not connected';
-    }
-    if (startVideoCall) startVideoCall.style.display = 'block';
-    if (endVideoCall) endVideoCall.style.display = 'none';
+    setVideoStatus('Not connected');
+    setVideoCallActive(false);
     document.body.classList.remove('video-call-active');
     const mobileMenu = document.getElementById('mobileMenu');
-    if (mobileMenu) mobileMenu.classList.remove('video-call-active');
-    mobileMenu.classList.remove('minimized');
+    if (mobileMenu) {
+      mobileMenu.classList.remove('video-call-active');
+      mobileMenu.classList.remove('minimized');
+    }
 
     // Hide minimize button
     const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
     if (minimizeVideoBtn) minimizeVideoBtn.style.display = 'none';
   });
-}
+});
 
 // Minimize video button
 const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');

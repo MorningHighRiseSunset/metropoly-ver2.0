@@ -337,13 +337,13 @@
           </div>
           <div class="video-chat-content">
             <div class="video-container">
-              <video id="localVideo" class="local-video" muted playsinline autoplay></video>
-              <video id="remoteVideo" class="remote-video" playsinline autoplay></video>
+              <video id="mobileLocalVideo" class="local-video" muted playsinline autoplay></video>
+              <video id="mobileRemoteVideo" class="remote-video" playsinline autoplay></video>
             </div>
             <div class="video-controls">
-              <div id="connectionStatus" class="connection-status">Not connected</div>
-              <button id="startVideoCall" class="btn btn-primary btn-block">Start Call</button>
-              <button id="endVideoCall" class="btn btn-danger btn-block" style="display: none;">End Call</button>
+              <div class="connection-status video-status">Not connected</div>
+              <button id="mobileStartVideoCall" class="btn btn-primary btn-block js-video-start">Start Call</button>
+              <button id="mobileEndVideoCall" class="btn btn-danger btn-block js-video-end" style="display: none;">End Call</button>
             </div>
           </div>
         </div>
@@ -390,9 +390,9 @@
               <video id="remoteVideo" class="remote-video" playsinline autoplay></video>
             </div>
             <div class="video-controls">
-              <div id="connectionStatus" class="connection-status">Not connected</div>
-              <button id="startVideoCall" class="btn btn-primary btn-block">Start Call</button>
-              <button id="endVideoCall" class="btn btn-danger btn-block" style="display: none;">End Call</button>
+              <div class="connection-status video-status">Not connected</div>
+              <button id="startVideoCall" class="btn btn-primary btn-block js-video-start">Start Call</button>
+              <button id="endVideoCall" class="btn btn-danger btn-block js-video-end" style="display: none;">End Call</button>
             </div>
           </div>
         </div>
