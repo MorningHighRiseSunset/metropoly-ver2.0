@@ -1151,8 +1151,8 @@ body {
 
 .sidebar-panel--ai-moves {
   flex: 0 0 auto;
-  height: 170px;
-  max-height: 170px;
+  height: 260px;
+  max-height: 260px;
 }
 
 .ai-moves.panel-scroll {
