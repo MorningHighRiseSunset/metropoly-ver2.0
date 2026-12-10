@@ -2218,6 +2218,7 @@ function initializeGame() {
     videoPanels.forEach(panel => {
       panel.style.display = 'flex';
     });
+    ensureSelfPreview();
   } else if (gameState.isFakeGame) {
     const aiMovesTitle = document.getElementById('aiMovesTitle');
     if (aiMovesTitle) {
@@ -7482,10 +7483,10 @@ function refreshVideoGrid() {
   eachVideoGrid(grid => {
     grid.dataset.count = grid.querySelectorAll('.video-tile').length;
     grid.querySelectorAll('.video-grid-placeholder').forEach(el => el.remove());
-    if (gameState.inCall && grid.dataset.count === '1') {
+    if (grid.dataset.count === '0' || (gameState.inCall && grid.dataset.count === '1')) {
       const ph = document.createElement('div');
       ph.className = 'video-grid-placeholder';
-      ph.textContent = 'Waiting for players to join…';
+      ph.textContent = gameState.inCall ? 'Waiting for players to join…' : 'Camera preview unavailable';
       grid.appendChild(ph);
     }
   });
@@ -7575,6 +7576,21 @@ function initiateMeshCalls() {
   });
 }
 
+// Default state: one tile showing your own camera (preview, no call yet)
+async function ensureSelfPreview() {
+  if (!gameState.peer) return;
+  try {
+    gameState.localStream = await getLocalStream();
+  } catch (err) {
+    console.error('Camera preview unavailable:', err);
+    gameState.localStreamPromise = null;
+    refreshVideoGrid();
+    return;
+  }
+  upsertVideoTile(SELF_TILE_ID, 'You');
+  setVideoTileStream(SELF_TILE_ID, gameState.localStream);
+}
+
 async function beginCallSession() {
   if (gameState.inCall && gameState.localStream) {
     // Already in a call - pick up any new participants
@@ -7608,17 +7624,13 @@ function endCallSession() {
   gameState.calls = {};
   gameState.inCall = false;
   calls.forEach(c => { try { c.close(); } catch (e) {} });
+  // Keep the self camera preview; only drop remote participant tiles
   eachVideoGrid(grid => {
-    grid.innerHTML = '';
-    grid.removeAttribute('data-count');
+    grid.querySelectorAll('.video-tile:not([data-peer="__self__"])').forEach(tile => tile.remove());
   });
-  if (gameState.localStream) {
-    gameState.localStream.getTracks().forEach(t => t.stop());
-    gameState.localStream = null;
-  }
-  gameState.localStreamPromise = null;
+  refreshVideoGrid();
   setCallUI(false);
-  setCallStatus('Call ended');
+  setCallStatus(gameState.localStream ? 'Camera on - press Start Call' : 'Not connected');
 }
 
 async function handleIncomingCall(call) {
