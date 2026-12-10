@@ -121,9 +121,9 @@ const testCode = `
   // pass pays 200; place-5 must STILL be in bets (old code wiped it -> -100)
   check('place bet survives point-made', bets['5'] === 100, 'bets=' + JSON.stringify(bets) + ' balance=' + balance);
   check('pass win credited', balance === 1000, 'balance=' + balance + ' (1000-200 bets+200 pass win)');
-  // now hit the 5 -> place bet pays 100 + 100*(7/5) = 240
+  // now hit the 5 -> place bet pays 100 + 100*(3/2) = 250 (standard 3:2 payout)
   processRoll(2, 3);    // total 5
-  check('place bet paid later', Math.abs(balance - 1240) < 0.01, 'balance=' + balance + ' expected ~1240');
+  check('place bet paid later', Math.abs(balance - 1250) < 0.01, 'balance=' + balance + ' expected ~1250');
   check('place bet cleared after win', !bets['5'], JSON.stringify(bets));
 
   // ---- Scenario 3: Come bet resolves like pass line ----

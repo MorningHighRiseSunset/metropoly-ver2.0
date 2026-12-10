@@ -626,7 +626,7 @@
     <script>
         // Initialize function for main game integration - defined immediately
         window.initCrapsMinigame = function(container, initialBalance, balanceCallback) {
-            balance = Number.isFinite(initialBalance) ? initialBalance : 1000;
+            balance = Number.isFinite(initialBalance) ? initialBalance : 100000;
             updateBalance();
 
             // Listen for balance from parent window
@@ -659,7 +659,7 @@
             document.body.classList.add('iframe-mode');
         }
 
-        let balance = 1000;
+        let balance = 100000; // Testing balance
 
 function createDiceTexture(value) {
   const size = 512;
@@ -1199,10 +1199,10 @@ function roll3DDicePhysics(onComplete) {
                 'nine': 'Number 9',
                 '10': 'Number 10',
                 'big-6-8': 'Big 6 & 8',
-                'hard-4': 'Hard 4 (10 to 1)',
-                'hard-10': 'Hard 10 (10 to 1)',
-                'hard-6': 'Hard 6 (8 to 1)',
-                'hard-8': 'Hard 8 (8 to 1)',
+                'hard-4': 'Hard 4 (7 to 1)',
+                'hard-10': 'Hard 10 (7 to 1)',
+                'hard-6': 'Hard 6 (9 to 1)',
+                'hard-8': 'Hard 8 (9 to 1)',
                 '2-30-to-1': '2 (30 to 1)',
                 '12-30-to-1': '12 (30 to 1)',
                 '3-15-to-1': '3 (15 to 1)',
@@ -1377,45 +1377,25 @@ function roll3DDicePhysics(onComplete) {
                 }
             }
 
-            // Hard 4 bet (one-roll bet - loses on 7 or easy 4)
-            if (bets['hard-4']) {
-                const hard4 = die1 === 2 && die2 === 2;
-                if (hard4) {
-                    paid += payBet('hard-4', 9, `🎰 Hard 4 wins (9 to 1)!`);
-                } else {
-                    loseBet('hard-4', `❌ Hard 4 lost on ${die1}+${die2}=${total}${total === 4 ? ' (easy 4)' : total === 7 ? ' (seven out)' : ''}`);
+            // Hard way bets are STANDING bets: they only lose on a 7 or the
+            // easy way (same total made with non-pair dice). They stay live
+            // on all other rolls until they hit or seven out.
+            const hardways = [
+                { id: 'hard-4', win: [2, 2], total: 4, odds: 7, name: 'Hard 4' },
+                { id: 'hard-10', win: [5, 5], total: 10, odds: 7, name: 'Hard 10' },
+                { id: 'hard-6', win: [3, 3], total: 6, odds: 9, name: 'Hard 6' },
+                { id: 'hard-8', win: [4, 4], total: 8, odds: 9, name: 'Hard 8' }
+            ];
+            hardways.forEach(hw => {
+                if (!bets[hw.id]) return;
+                const isHard = die1 === hw.win[0] && die2 === hw.win[1];
+                if (isHard) {
+                    paid += payBet(hw.id, hw.odds, `🎰 ${hw.name} wins (${hw.odds} to 1)!`);
+                } else if (total === 7 || total === hw.total) {
+                    loseBet(hw.id, `❌ ${hw.name} lost on ${die1}+${die2}=${total}${total === hw.total ? ' (easy way)' : ' (seven out)'}`);
                 }
-            }
-
-            // Hard 10 bet (one-roll bet - loses on 7 or easy 10)
-            if (bets['hard-10']) {
-                const hard10 = die1 === 5 && die2 === 5;
-                if (hard10) {
-                    paid += payBet('hard-10', 9, `🎰 Hard 10 wins (9 to 1)!`);
-                } else {
-                    loseBet('hard-10', `❌ Hard 10 lost on ${die1}+${die2}=${total}${total === 10 ? ' (easy 10)' : total === 7 ? ' (seven out)' : ''}`);
-                }
-            }
-
-            // Hard 6 bet (one-roll bet - loses on 7 or easy 6)
-            if (bets['hard-6']) {
-                const hard6 = die1 === 3 && die2 === 3;
-                if (hard6) {
-                    paid += payBet('hard-6', 9, `🎰 Hard 6 wins (9 to 1)!`);
-                } else {
-                    loseBet('hard-6', `❌ Hard 6 lost on ${die1}+${die2}=${total}${total === 6 ? ' (easy 6)' : total === 7 ? ' (seven out)' : ''}`);
-                }
-            }
-
-            // Hard 8 bet (one-roll bet - loses on 7 or easy 8)
-            if (bets['hard-8']) {
-                const hard8 = die1 === 4 && die2 === 4;
-                if (hard8) {
-                    paid += payBet('hard-8', 9, `🎰 Hard 8 wins (9 to 1)!`);
-                } else {
-                    loseBet('hard-8', `❌ Hard 8 lost on ${die1}+${die2}=${total}${total === 8 ? ' (easy 8)' : total === 7 ? ' (seven out)' : ''}`);
-                }
-            }
+                // Otherwise the hard way stays in play
+            });
 
             return paid;
         }
@@ -1438,8 +1418,8 @@ function roll3DDicePhysics(onComplete) {
             // Pay place bets that match the rolled number
             const placeId = placeBetMap[total];
             if (placeId && bets[placeId]) {
-                // Standard craps Place bet odds: 6/8=7:6, 5/9=7:5, 4/10=9:5
-                const placeOdds = {4: 9/5, 5: 7/5, 6: 7/6, 8: 7/6, 9: 7/5, 10: 9/5};
+                // Standard craps Place bet payouts: 4/10=9:5, 5/9=3:2, 6/8=even money
+                const placeOdds = {4: 9/5, 5: 3/2, 6: 1, 8: 1, 9: 3/2, 10: 9/5};
                 paid += payBet(placeId, placeOdds[total], `🎰 Place bet on ${total} wins!`);
             }
             // Big 6 & 8 wins on 6 or 8
