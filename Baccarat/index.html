@@ -370,6 +370,7 @@ function totalByKind(kind){
   return sum;
 }
 
+const lastBetAt = {};
 function place(spot){
   if(state.phase!=="betting") return;
   // Only allow player-4, banker-4, and tie
@@ -378,6 +379,11 @@ function place(spot){
     render();
     return;
   }
+  // Debounce: ignore rapid repeat clicks on the same spot so a double-tap
+  // can't silently stack another full chip (e.g. 2x $1k draining the balance)
+  const now = Date.now();
+  if(now - (lastBetAt[spot] || 0) < 400) return;
+  lastBetAt[spot] = now;
   if(state.bankroll<state.chip){ addLog("Not enough bankroll for that chip."); render(); return; }
   state.bets={...state.bets, [spot]:(state.bets[spot]??0)+state.chip};
   state.bankroll-=state.chip; state.outcome=null;
