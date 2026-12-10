@@ -2846,6 +2846,11 @@ body {
   border-color: rgba(255, 255, 255, 0.3);
 }
 
+.max-players-select option {
+  background: #1a1a2e;
+  color: rgba(255, 255, 255, 0.9);
+}
+
 /* ===== LOBBY: bigger text + two-column layout ===== */
 @media (min-width: 769px) {
   .lobby-title { font-size: 2.4rem; }

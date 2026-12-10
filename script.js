@@ -591,7 +591,22 @@ function handlePlayerAction(data) {
       // Opponent's jail status changed
       handleOpponentJailStatus(data);
       break;
+    case 'MONEY_SYNC':
+      // Opponent sent both players' balances
+      handleOpponentMoneySync(data);
+      break;
   }
+}
+
+function handleOpponentMoneySync(data) {
+  if (!Array.isArray(data.monies)) return;
+  data.monies.forEach((m, i) => {
+    if (gameState.players[i] && Number.isFinite(m)) {
+      gameState.players[i].money = m;
+    }
+  });
+  updatePlayerMoney();
+  updatePlayersList();
 }
 
 function handleOpponentDiceRoll(data) {
@@ -632,7 +647,7 @@ function handleOpponentMove(data) {
     if (gameState.isHost) {
       return p.name === 'Player 2';
     } else {
-      return p.name === 'Host';
+      return p.name === 'Player 1';
     }
   });
   
@@ -666,8 +681,24 @@ function handleOpponentMove(data) {
 
 function handleOpponentPropertyPurchase(data) {
   console.log('Opponent bought property:', data.propertyName);
-  // Update property ownership
-  // TODO: Implement property ownership sync
+  // Mark the property as owned by the opponent so rent works on their tiles
+  if (Number.isFinite(data.position)) {
+    const opponentIndex = gameState.players.findIndex(p => {
+      if (gameState.isHost) {
+        return p.name === 'Player 2';
+      } else {
+        return p.name === 'Player 1';
+      }
+    });
+    if (opponentIndex !== -1) {
+      const opponent = gameState.players[opponentIndex];
+      if (!opponent.properties) opponent.properties = [];
+      if (!opponent.properties.includes(data.position)) {
+        opponent.properties.push(data.position);
+      }
+      updatePropertiesList();
+    }
+  }
 }
 
 function handleOpponentMoneyUpdate(data) {
@@ -677,7 +708,7 @@ function handleOpponentMoneyUpdate(data) {
     if (gameState.isHost) {
       return p.name === 'Player 2';
     } else {
-      return p.name === 'Host';
+      return p.name === 'Player 1';
     }
   });
   if (opponentIndex !== -1 && Number.isFinite(data.money)) {
@@ -703,7 +734,7 @@ function handleOpponentJailStatus(data) {
     if (gameState.isHost) {
       return p.name === 'Player 2';
     } else {
-      return p.name === 'Host';
+      return p.name === 'Player 1';
     }
   });
   if (opponentIndex !== -1) {
@@ -2597,8 +2628,8 @@ function updatePropertiesList() {
   if (!myProperties) return;
   myProperties.innerHTML = '';
   
-  // Find the human player (not the current player, which could be AI)
-  const humanPlayer = gameState.players.find(p => p.isHuman);
+  // Show the local player's properties (in multiplayer both players are isHuman)
+  const humanPlayer = getLocalPlayer();
   if (!humanPlayer || !humanPlayer.properties) return;
   
   humanPlayer.properties.forEach(propertyPosition => {
@@ -2618,10 +2649,32 @@ function updatePropertiesList() {
   });
 }
 
+// The player on THIS client (host = index 0, guest = index 1 in multiplayer;
+// the single isHuman player in fake/AI games)
+function getLocalPlayer() {
+  if (gameState.gameMode === 'multiplayer') {
+    const idx = gameState.isHost ? 0 : 1;
+    return gameState.players[idx] || gameState.players[0];
+  }
+  return gameState.players.find(p => p.isHuman) || gameState.players[0];
+}
+
+// Send both players' balances to the opponent so money stays in sync.
+// Player order is identical on both clients (index 0 = host, 1 = guest).
+function syncMultiplayerMoney() {
+  if (gameState.gameMode !== 'multiplayer' || !gameState.conn || !gameState.conn.open) return;
+  if (gameState.players.length < 2) return;
+  gameState.conn.send({
+    type: 'PLAYER_ACTION',
+    action: 'MONEY_SYNC',
+    monies: gameState.players.map(p => p.money)
+  });
+}
+
 // Update player money display
 function updatePlayerMoney() {
   if (!playerMoney) return;
-  const humanPlayer = gameState.players.find(p => p.isHuman);
+  const humanPlayer = getLocalPlayer();
   if (humanPlayer) {
     if (!Number.isFinite(humanPlayer.money)) humanPlayer.money = 0;
     // console.log(`[BALANCE DEBUG] Updating display: ${playerMoney.textContent} -> $${humanPlayer.money}`);
@@ -5197,9 +5250,9 @@ function handleLanding(player, position, canRollAgain = false) {
           // If it's a casino property, AI plays the game
           if (tile.isCasino && tile.casinoGame && !tile.disableCasino) {
             launchAICasinoGame(tile.casinoGame, tile, player, () => {
-              const winAmount = Math.floor(Math.random() * 100) + 50; // Random win between 50-150
-              player.money = Math.round((player.money + winAmount) * 100) / 100;
-              addAIMove(player.name, `bought ${tile.name} for $${tile.price}, won $${winAmount} at ${tile.casinoGame}`);
+              const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
+              player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
+              addAIMove(player.name, `bought ${tile.name} for $${tile.price}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
               updatePlayerMoney();
               updatePlayersList();
               updatePropertiesList();
@@ -5267,9 +5320,9 @@ function handleLanding(player, position, canRollAgain = false) {
         } else {
           // AI plays casino game
           launchAICasinoGame(tile.casinoGame, tile, player, () => {
-            const winAmount = Math.floor(Math.random() * 100) + 50;
-            player.money = Math.round((player.money + winAmount) * 100) / 100;
-            addAIMove(player.name, `won $${winAmount} at ${tile.casinoGame}`);
+            const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
+            player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
+            addAIMove(player.name, describeAICasinoOutcome(outcome, tile.casinoGame));
             updatePlayerMoney();
             checkGameEnd();
             endTurn();
@@ -5886,6 +5939,7 @@ document.getElementById('taxOkBtn').addEventListener('click', () => {
       amount = tile.rent && tile.rent.length > 0 ? tile.rent[0] : Math.floor(tile.price * 0.1);
     }
     player.money -= amount;
+    syncMultiplayerMoney();
     console.log(`${player.name} paid $${amount}`);
     updatePlayerMoney();
     updatePlayersList();
@@ -6014,6 +6068,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
         const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
         if (playerToUpdate) {
           playerToUpdate.money = Math.round(newBalance * 100) / 100; // Round to 2 decimal places
+          syncMultiplayerMoney();
           console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${playerToUpdate.money}`);
           updatePlayerMoney();
           updatePlayersList();
@@ -6074,6 +6129,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
       if (playerToUpdate) {
         playerToUpdate.money = Math.round(casinoBalance * 100) / 100; // Round to 2 decimal places
+        syncMultiplayerMoney();
         console.log(`[CASINO DEBUG] Synced balance from casino: $${casinoBalance} to ${playerToUpdate.name}`);
         updatePlayerMoney();
       }
@@ -6119,6 +6175,33 @@ function launchAICasinoGame(gameType, tile, player, callback) {
   setTimeout(() => {
     if (callback) callback();
   }, playDuration);
+}
+
+// Simulate an AI casino session: wagers a % of their bankroll and can win or lose.
+// Returns { bet, net, won } where net is the profit/loss applied to player.money.
+function simulateAICasinoOutcome(player, gameType) {
+  const bankroll = Math.max(0, player.money || 0);
+  if (bankroll <= 0) return { bet: 0, net: 0, won: false };
+
+  // Bet 5-20% of current money (min $25, never more than they have)
+  let bet = Math.floor(bankroll * (0.05 + Math.random() * 0.15));
+  bet = Math.max(25, Math.min(bet, bankroll));
+  if (bet <= 0) return { bet: 0, net: 0, won: false };
+
+  // House edge varies by game; win chance sits just under 50%
+  const edge = { slots: 0.10, roulette: 0.04, craps: 0.02, blackjack: 0.01, poker: 0.03, baccarat: 0.01 }[gameType] || 0.04;
+  const won = Math.random() < (0.5 - edge);
+  const net = won
+    ? Math.floor(bet * (0.5 + Math.random() * 1.3)) // profit ~0.5x-1.8x the bet
+    : -bet;                                          // lose the stake
+  return { bet, net, won };
+}
+
+function describeAICasinoOutcome(outcome, gameType) {
+  if (outcome.bet <= 0) return `had no money to bet at ${gameType}`;
+  return outcome.won
+    ? `won $${outcome.net} at ${gameType}`
+    : `lost $${Math.abs(outcome.net)} at ${gameType}`;
 }
 
 // Card OK button handler
@@ -6278,6 +6361,8 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
     default:
       endTurn();
   }
+
+  syncMultiplayerMoney();
 });
 
 function playTileMedia(tile, isCasinoMinigame) {
@@ -6719,6 +6804,7 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 
     playerPaying.money -= rent;
     owner.money += rent;
+    syncMultiplayerMoney();
     console.log(`${playerPaying.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
 
     // Clean up video and image
@@ -6904,6 +6990,18 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
   if (tile && player && player.money >= tile.price) {
     player.money -= tile.price;
     player.properties.push(tile.position);
+    syncMultiplayerMoney();
+
+    // Let the opponent know this property is now ours (for rent)
+    if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.conn.open) {
+      gameState.conn.send({
+        type: 'PLAYER_ACTION',
+        action: 'PROPERTY_PURCHASE',
+        position: tile.position,
+        propertyName: tile.name
+      });
+    }
+
     console.log(`${player.name} bought ${tile.name} for $${tile.price}`);
     updatePlayerMoney();
     updatePlayersList();
@@ -7303,6 +7401,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Player pays, gets out of jail, and rolls dice
       currentPlayer.money -= 50;
+      syncMultiplayerMoney();
       currentPlayer.isInJail = false;
       currentPlayer.jailTurns = 0;
       updatePlayerMoney();
@@ -7341,6 +7440,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // After 3 turns, must pay
       if (currentPlayer.money >= 50) {
         currentPlayer.money -= 50;
+        syncMultiplayerMoney();
         currentPlayer.isInJail = false;
         currentPlayer.jailTurns = 0;
         updatePlayerMoney();
