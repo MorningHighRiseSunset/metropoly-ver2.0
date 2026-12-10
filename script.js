@@ -4874,6 +4874,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         let totalDice = diceResult1 + diceResult2;
 
         console.log('Dice results:', diceResult1, diceResult2, 'Total:', totalDice);
+        addAIMove(currentPlayer.name, `Rolled ${diceResult1} + ${diceResult2} = ${totalDice}`);
 
         // In multiplayer mode, send dice roll to opponent
         if (gameState.gameMode === 'multiplayer' && gameState.conn) {
@@ -4970,6 +4971,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
       let totalDice = diceResult1 + diceResult2;
 
       // console.log('Fallback dice results:', diceResult1, diceResult2, 'Total:', totalDice);
+      addAIMove(currentPlayer.name, `Rolled ${diceResult1} + ${diceResult2} = ${totalDice}`);
 
       // Move current player token
       let newPosition = (currentPlayer.position + totalDice) % 40;
@@ -6721,6 +6723,7 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
     owner.money += rent;
     syncMultiplayerMoney();
     console.log(`${playerPaying.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
+    addAIMove(playerPaying.name, `paid $${rent} rent to ${owner.name} for ${tile.name}`);
 
     // Clean up video and image
     const propertyVideo = document.getElementById('propertyVideo');
@@ -6918,6 +6921,7 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
     }
 
     console.log(`${player.name} bought ${tile.name} for $${tile.price}`);
+    addAIMove(player.name, `bought ${tile.name} for $${tile.price}`);
     updatePlayerMoney();
     updatePlayersList();
     updatePropertiesList();
@@ -6939,6 +6943,15 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
 });
 
 document.getElementById('propertyPassBtn').addEventListener('click', () => {
+  // Only log a "passed" move for the actual Pass action (not OK / Pay Rent)
+  if (document.getElementById('propertyPassBtn').textContent.trim() === 'Pass') {
+    const passPlayer = window.currentPropertyPlayer;
+    const passTile = window.currentPropertyTile;
+    if (passPlayer && passTile) {
+      addAIMove(passPlayer.name, `passed on ${passTile.name}`);
+    }
+  }
+
   // Stop video and audio before closing overlay
   const propertyVideo = document.getElementById('propertyVideo');
   propertyVideo.pause();
@@ -7406,12 +7419,12 @@ if (sendChatBtn && chatInput) {
 const SELF_TILE_ID = '__self__';
 
 function setCallStatus(msg) {
-  document.querySelectorAll('#connectionStatus').forEach(el => { el.textContent = msg; });
+  document.querySelectorAll('.video-status').forEach(el => { el.textContent = msg; });
 }
 
 function setCallUI(active) {
-  document.querySelectorAll('#startVideoCall').forEach(b => { b.style.display = active ? 'none' : ''; });
-  document.querySelectorAll('#endVideoCall').forEach(b => { b.style.display = active ? '' : 'none'; });
+  document.querySelectorAll('.js-video-start').forEach(b => { b.style.display = active ? 'none' : ''; });
+  document.querySelectorAll('.js-video-end').forEach(b => { b.style.display = active ? '' : 'none'; });
   document.body.classList.toggle('video-call-active', active);
   const mobileMenu = document.getElementById('mobileMenu');
   if (mobileMenu) {
@@ -7640,7 +7653,7 @@ async function handleIncomingCall(call) {
 
 // ----- Button wiring (IDs are duplicated across mobile + desktop panels) -----
 
-document.querySelectorAll('#startVideoCall').forEach(btn => {
+document.querySelectorAll('.js-video-start').forEach(btn => {
   btn.addEventListener('click', () => {
     if (!gameState.peer || !gameState.myPeerId) {
       setCallStatus('Not connected to opponent');
@@ -7661,7 +7674,7 @@ document.querySelectorAll('#startVideoCall').forEach(btn => {
   });
 });
 
-document.querySelectorAll('#endVideoCall').forEach(btn => {
+document.querySelectorAll('.js-video-end').forEach(btn => {
   btn.addEventListener('click', () => {
     sendToAll({ type: 'CALL_END' });
     endCallSession();
