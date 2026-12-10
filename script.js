@@ -416,7 +416,41 @@ function handleNetworkMessage(data, senderIndex = null) {
     case 'START_GAME':
       // Start the game
       console.log('Starting game');
-      // For guest, initialize game with host as first player and guest as second
+      // For guest, build the full player list the host sent (one per lobby member)
+      if (!gameState.isHost && Array.isArray(data.players) && data.players.length) {
+        gameState.players = data.players.map((rp, i) => {
+          const token = rp.token || 'Cheeseburger';
+          const p = {
+            name: rp.name || `Player ${i + 1}`,
+            token: token,
+            model: getTokenModel(token),
+            isHuman: true,
+            isAI: false,
+            position: 0,
+            money: 2500,
+            isInJail: false,
+            jailTurns: 0,
+            properties: [],
+            getOutOfJailCards: 0,
+            peerId: rp.peerId || null
+          };
+          if (token === 'WhiteGirlIdle') {
+            p.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
+          }
+          return p;
+        });
+        // Our seat = roster position of our own peer ID
+        const myIdx = gameState.lobbyRoster.findIndex(e => e && e.peerId === gameState.myPeerId);
+        gameState.myPlayerIndex = myIdx !== -1 ? myIdx : 1;
+        console.log('Guest players from host:', gameState.players.map(p => p.name), 'myIndex:', gameState.myPlayerIndex);
+
+        gameState.gameStarted = true;
+        window.gameOverShown = false;
+        startGameEndChecker();
+        initializeGame();
+        break;
+      }
+      // Fallback: legacy 2-player payload (host + this guest)
       if (!gameState.isHost) {
         // Add host as first player (they go first)
         if (gameState.opponentToken) {
@@ -475,20 +509,38 @@ function handleNetworkMessage(data, senderIndex = null) {
     case 'PLAYER_ACTION':
       // Handle opponent's action
       handlePlayerAction(data);
+      // Host relays the action to every OTHER guest so all clients stay in sync
+      if (gameState.isHost && senderIndex !== null) {
+        eachOpenConn((conn, slot) => {
+          if (slot && slot.playerIndex !== senderIndex && conn.open) {
+            conn.send({ ...data, fromPlayerIndex: senderIndex });
+          }
+        });
+      }
       break;
-      
+
     case 'TURN_CHANGE':
-      // Host/guest sends turn change notification
+      // Someone's turn ended - apply locally, host rebroadcasts to all guests
       console.log('Turn changed to player:', data.playerIndex);
       gameState.currentPlayerIndex = data.playerIndex;
       updateCurrentPlayerUI();
+      if (gameState.isHost && senderIndex !== null) {
+        sendToAll({ type: 'TURN_CHANGE', playerIndex: data.playerIndex });
+      }
       break;
 
     case 'CHAT_MESSAGE':
-      // Received chat message from opponent
+      // Received chat message - host relays it to every other guest
       console.log('Received chat message:', data.message);
-      const opponentName = data.sender || (gameState.isHost ? 'Player 2' : 'Host');
-      addChatMessage(opponentName, data.message);
+      const chatSenderName = data.sender || (gameState.isHost ? 'Player 2' : 'Host');
+      addChatMessage(chatSenderName, data.message);
+      if (gameState.isHost && senderIndex !== null) {
+        eachOpenConn((conn, slot) => {
+          if (slot && slot.playerIndex !== senderIndex && conn.open) {
+            conn.send(data);
+          }
+        });
+      }
       break;
   }
 }
@@ -535,11 +587,25 @@ function handleOpponentMoneySync(data) {
   updatePlayersList();
 }
 
+// Resolve which player an incoming action belongs to. Messages carry
+// playerIndex; fall back to the legacy 1v1 name lookup if absent.
+function actorPlayerIndex(data) {
+  if (Number.isFinite(data.playerIndex)) return data.playerIndex;
+  const legacyName = gameState.isHost ? 'Player 2' : 'Player 1';
+  return gameState.players.findIndex(p => p.name === legacyName);
+}
+
+function actorDisplayName(data, fallbackIdx) {
+  const idx = actorPlayerIndex(data);
+  if (idx !== -1 && gameState.players[idx]) return gameState.players[idx].name;
+  return fallbackIdx !== undefined ? `Player ${fallbackIdx + 1}` : 'Player';
+}
+
 function handleOpponentDiceRoll(data) {
   console.log('Opponent rolled:', data.dice1, data.dice2, 'Total:', data.total);
-  
+
   // Add to opponent moves panel
-  const opponentName = gameState.isHost ? 'Player 2' : 'Host';
+  const opponentName = actorDisplayName(data);
   addAIMove(opponentName, `Rolled ${data.dice1} + ${data.dice2} = ${data.total}`);
   
   // Display opponent's dice roll
@@ -565,29 +631,20 @@ function handleOpponentDiceRoll(data) {
 function handleOpponentMove(data) {
   console.log('Opponent moved to position:', data.position);
   console.log('Current players:', gameState.players.map(p => ({name: p.name, position: p.position})));
-  
-  // Find the opponent player index
-  const opponentIndex = gameState.players.findIndex(p => {
-    // If we're host, opponent is "Player 2"
-    // If we're guest, opponent is "Host"
-    if (gameState.isHost) {
-      return p.name === 'Player 2';
-    } else {
-      return p.name === 'Player 1';
-    }
-  });
-  
+
+  // The acting player's index travels in the message (playerIndex)
+  const opponentIndex = actorPlayerIndex(data);
+
   console.log('Found opponent at index:', opponentIndex);
-  
+
   if (opponentIndex !== -1) {
     const opponent = gameState.players[opponentIndex];
     const oldPosition = opponent.position;
-    
+
     console.log(`Opponent ${opponent.name} moving from ${oldPosition} to ${data.position}`);
-    
+
     // Add to opponent moves panel
-    const opponentName = gameState.isHost ? 'Player 2' : 'Host';
-    addOpponentMove(opponentName, `Moved to position ${data.position}`);
+    addOpponentMove(opponent.name, `Moved to position ${data.position}`);
     
     // Update opponent's position FIRST
     opponent.position = data.position;
@@ -607,15 +664,9 @@ function handleOpponentMove(data) {
 
 function handleOpponentPropertyPurchase(data) {
   console.log('Opponent bought property:', data.propertyName);
-  // Mark the property as owned by the opponent so rent works on their tiles
+  // Mark the property as owned by the actor so rent works on their tiles
   if (Number.isFinite(data.position)) {
-    const opponentIndex = gameState.players.findIndex(p => {
-      if (gameState.isHost) {
-        return p.name === 'Player 2';
-      } else {
-        return p.name === 'Player 1';
-      }
-    });
+    const opponentIndex = actorPlayerIndex(data);
     if (opponentIndex !== -1) {
       const opponent = gameState.players[opponentIndex];
       if (!opponent.properties) opponent.properties = [];
@@ -629,21 +680,15 @@ function handleOpponentPropertyPurchase(data) {
 
 function handleOpponentMoneyUpdate(data) {
   console.log('Opponent money changed:', data.money);
-  // Update opponent's money display
-  const opponentIndex = gameState.players.findIndex(p => {
-    if (gameState.isHost) {
-      return p.name === 'Player 2';
-    } else {
-      return p.name === 'Player 1';
-    }
-  });
+  // Update the acting player's money display
+  const opponentIndex = actorPlayerIndex(data);
   if (opponentIndex !== -1 && Number.isFinite(data.money)) {
     const oldMoney = gameState.players[opponentIndex].money;
     gameState.players[opponentIndex].money = data.money;
     updatePlayerMoney();
-    
+
     // Add to opponent moves panel
-    const opponentName = gameState.isHost ? 'Player 2' : 'Host';
+    const opponentName = gameState.players[opponentIndex].name;
     const diff = data.money - oldMoney;
     if (diff > 0) {
       addOpponentMove(opponentName, `Collected $${diff}`);
@@ -655,20 +700,14 @@ function handleOpponentMoneyUpdate(data) {
 
 function handleOpponentJailStatus(data) {
   console.log('Opponent jail status changed:', data.isInJail);
-  // Update opponent's jail status
-  const opponentIndex = gameState.players.findIndex(p => {
-    if (gameState.isHost) {
-      return p.name === 'Player 2';
-    } else {
-      return p.name === 'Player 1';
-    }
-  });
+  // Update the acting player's jail status
+  const opponentIndex = actorPlayerIndex(data);
   if (opponentIndex !== -1) {
     gameState.players[opponentIndex].isInJail = data.isInJail;
     gameState.players[opponentIndex].jailTurns = data.jailTurns || 0;
-    
+
     // Add to opponent moves panel
-    const opponentName = gameState.isHost ? 'Player 2' : 'Host';
+    const opponentName = gameState.players[opponentIndex].name;
     if (data.isInJail) {
       addOpponentMove(opponentName, 'Sent to Jail');
     }
@@ -697,12 +736,51 @@ function sendTokenSelected() {
   });
 }
 
+function serializePlayersForNet() {
+  return gameState.players.map(p => ({
+    name: p.name,
+    token: p.token,
+    peerId: p.peerId || null
+  }));
+}
+
 function sendStartGame() {
-  if (!gameState.conn) return;
-  
-  gameState.conn.send({
-    type: 'START_GAME'
+  sendToAll({
+    type: 'START_GAME',
+    players: serializePlayersForNet()
   });
+}
+
+// Build gameState.players from the shared lobby roster (index = roster index,
+// which is also each client's myPlayerIndex). Every lobby member is human.
+function buildMultiplayerPlayers() {
+  const roster = (gameState.lobbyRoster && gameState.lobbyRoster.length)
+    ? gameState.lobbyRoster
+    : [{ peerId: 'host', name: 'Player 1', token: gameState.selectedToken, ready: true }];
+
+  gameState.players = roster.map((entry, i) => {
+    const isSelf = i === 0;
+    const token = (isSelf ? (entry.token || gameState.selectedToken) : entry.token) || 'Cheeseburger';
+    const p = {
+      name: entry.name || `Player ${i + 1}`,
+      token: token,
+      model: isSelf && gameState.selectedModel ? gameState.selectedModel : getTokenModel(token),
+      isHuman: true,
+      isAI: false,
+      position: 0,
+      money: 2500,
+      isInJail: false,
+      jailTurns: 0,
+      properties: [],
+      getOutOfJailCards: 0,
+      peerId: entry.peerId || null
+    };
+    if (token === 'WhiteGirlIdle') {
+      p.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
+    }
+    return p;
+  });
+  console.log('Multiplayer players built:', gameState.players.map(p => `${p.name}(${p.token})`));
 }
 
 function updateOpponentToken(token) {
@@ -2279,7 +2357,7 @@ function updateCurrentPlayerUI() {
 
   // In multiplayer mode, only show button if it's the local player's turn
   if (gameState.gameMode === 'multiplayer') {
-    const localPlayerIndex = gameState.isHost ? 0 : 1;
+    const localPlayerIndex = Number.isFinite(gameState.myPlayerIndex) ? gameState.myPlayerIndex : (gameState.isHost ? 0 : 1);
     if (gameState.currentPlayerIndex === localPlayerIndex && currentPlayer && currentPlayer.isHuman) {
       rollDiceBtn.style.display = 'block';
       rollDiceBtn.disabled = false;
@@ -2331,39 +2409,17 @@ if (startGameBtn) {
     return;
   }
 
-  // In multiplayer mode, broadcast start to opponent
-  if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
-    sendStartGame();
-  }
-
   // Initialize players
-  let playerData = {
-    name: 'Player 1',
-    token: gameState.selectedToken,
-    model: gameState.selectedModel,
-    isHuman: true,
-    isAI: false,
-    position: 0,
-    money: 2500,
-    isInJail: false,
-    jailTurns: 0,
-    properties: [],
-    getOutOfJailCards: 0
-  };
-
-  // Add walk model for female character
-  if (gameState.selectedToken === 'WhiteGirlIdle') {
-    playerData.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
-  }
-
-  gameState.players = [playerData];
-
-  // Add opponent player in multiplayer mode
-  if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.opponentToken) {
-    const opponentData = {
-      name: 'Player 2',
-      token: gameState.opponentToken,
-      model: getTokenModel(gameState.opponentToken),
+  if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
+    // N-player lobby: every member becomes a player (index = roster index)
+    buildMultiplayerPlayers();
+    // Broadcast start + full player list to every guest
+    sendStartGame();
+  } else {
+    let playerData = {
+      name: 'Player 1',
+      token: gameState.selectedToken,
+      model: gameState.selectedModel,
       isHuman: true,
       isAI: false,
       position: 0,
@@ -2373,14 +2429,38 @@ if (startGameBtn) {
       properties: [],
       getOutOfJailCards: 0
     };
-    
+
     // Add walk model for female character
-    if (gameState.opponentToken === 'WhiteGirlIdle') {
-      opponentData.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
+    if (gameState.selectedToken === 'WhiteGirlIdle') {
+      playerData.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
     }
-    
-    gameState.players.push(opponentData);
-    console.log('Added opponent player:', opponentData);
+
+    gameState.players = [playerData];
+
+    // Add opponent player in multiplayer mode (legacy 1v1 fallback)
+    if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.opponentToken) {
+      const opponentData = {
+        name: 'Player 2',
+        token: gameState.opponentToken,
+        model: getTokenModel(gameState.opponentToken),
+        isHuman: true,
+        isAI: false,
+        position: 0,
+        money: 2500,
+        isInJail: false,
+        jailTurns: 0,
+        properties: [],
+        getOutOfJailCards: 0
+      };
+
+      // Add walk model for female character
+      if (gameState.opponentToken === 'WhiteGirlIdle') {
+        opponentData.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
+      }
+
+      gameState.players.push(opponentData);
+      console.log('Added opponent player:', opponentData);
+    }
   }
 
   // Add AI players if in AI mode
@@ -2580,7 +2660,7 @@ function updatePropertiesList() {
 // the single isHuman player in fake/AI games)
 function getLocalPlayer() {
   if (gameState.gameMode === 'multiplayer') {
-    const idx = gameState.isHost ? 0 : 1;
+    const idx = Number.isFinite(gameState.myPlayerIndex) ? gameState.myPlayerIndex : (gameState.isHost ? 0 : 1);
     return gameState.players[idx] || gameState.players[0];
   }
   return gameState.players.find(p => p.isHuman) || gameState.players[0];
@@ -2589,9 +2669,9 @@ function getLocalPlayer() {
 // Send both players' balances to the opponent so money stays in sync.
 // Player order is identical on both clients (index 0 = host, 1 = guest).
 function syncMultiplayerMoney() {
-  if (gameState.gameMode !== 'multiplayer' || !gameState.conn || !gameState.conn.open) return;
+  if (gameState.gameMode !== 'multiplayer') return;
   if (gameState.players.length < 2) return;
-  gameState.conn.send({
+  sendToAll({
     type: 'PLAYER_ACTION',
     action: 'MONEY_SYNC',
     monies: gameState.players.map(p => p.money)
@@ -4888,9 +4968,9 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         console.log('Dice results:', diceResult1, diceResult2, 'Total:', totalDice);
         addAIMove(currentPlayer.name, `Rolled ${diceResult1} + ${diceResult2} = ${totalDice}`);
 
-        // In multiplayer mode, send dice roll to opponent
-        if (gameState.gameMode === 'multiplayer' && gameState.conn) {
-          gameState.conn.send({
+        // In multiplayer mode, broadcast dice roll to all players
+        if (gameState.gameMode === 'multiplayer') {
+          sendToAll({
             type: 'PLAYER_ACTION',
             action: 'DICE_ROLL',
             dice1: diceResult1,
@@ -4914,9 +4994,9 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
             currentPlayer.jailTurns = 0;
             switchAnimation(rollingPlayerIndex, 'idle');
             
-            // In multiplayer mode, send jail status and position to opponent
-            if (gameState.gameMode === 'multiplayer' && gameState.conn) {
-              gameState.conn.send({
+            // In multiplayer mode, broadcast jail status and position to all players
+            if (gameState.gameMode === 'multiplayer') {
+              sendToAll({
                 type: 'PLAYER_ACTION',
                 action: 'JAIL_STATUS',
                 isInJail: true,
@@ -4937,9 +5017,9 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
             currentPlayer.position = newPosition;
             console.log(`${currentPlayer.name} completed movement to position ${newPosition}`);
             
-            // In multiplayer mode, send movement to opponent
-            if (gameState.gameMode === 'multiplayer' && gameState.conn) {
-              gameState.conn.send({
+            // In multiplayer mode, broadcast movement to all players
+            if (gameState.gameMode === 'multiplayer') {
+              sendToAll({
                 type: 'PLAYER_ACTION',
                 action: 'PLAYER_MOVE',
                 position: newPosition,
@@ -6922,13 +7002,14 @@ document.getElementById('propertyBuyBtn').addEventListener('click', () => {
     player.properties.push(tile.position);
     syncMultiplayerMoney();
 
-    // Let the opponent know this property is now ours (for rent)
-    if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.conn.open) {
-      gameState.conn.send({
+    // Let everyone know this property is now owned (for rent)
+    if (gameState.gameMode === 'multiplayer') {
+      sendToAll({
         type: 'PLAYER_ACTION',
         action: 'PROPERTY_PURCHASE',
         position: tile.position,
-        propertyName: tile.name
+        propertyName: tile.name,
+        playerIndex: gameState.currentPlayerIndex
       });
     }
 
@@ -7047,9 +7128,9 @@ function endTurn() {
     window.turnEnded = false;
   }, 100);
 
-  // In multiplayer mode, send turn change to opponent
-  if (gameState.gameMode === 'multiplayer' && gameState.conn) {
-    gameState.conn.send({
+  // In multiplayer mode, broadcast turn change to all players
+  if (gameState.gameMode === 'multiplayer') {
+    sendToAll({
       type: 'TURN_CHANGE',
       playerIndex: gameState.currentPlayerIndex
     });
@@ -7402,12 +7483,13 @@ if (sendChatBtn && chatInput) {
       addChatMessage('You', message);
       chatInput.value = '';
 
-      // Send chat message to opponent in multiplayer mode
-      if (gameState.gameMode === 'multiplayer' && gameState.conn && gameState.conn.open) {
+      // Send chat message to all players in multiplayer mode
+      // (guests send to host who relays; host sends to every guest)
+      if (gameState.gameMode === 'multiplayer') {
         const myName = (gameState.isHost
           ? 'Player 1'
           : (gameState.lobbyRoster[gameState.myPlayerIndex]?.name || 'Player 2'));
-        gameState.conn.send({
+        sendToAll({
           type: 'CHAT_MESSAGE',
           message: message,
           sender: myName
