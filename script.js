@@ -26,9 +26,10 @@ const gameState = {
   lobbyFull: false, // Set when host rejects us because lobby is full
   calls: {}, // peerId -> MediaConnection (mesh video calls)
   inCall: false,
+  callActive: false, // A call session exists (someone started it)
+  callMembers: [], // [{peerId, name}] - players who joined the call
   localStream: null,
-  localStreamPromise: null,
-  callRoster: [] // Guests: last CALL_START roster [{peerId, name}]
+  localStreamPromise: null
 };
 
 // Turn completion flag to prevent multiple rolls
@@ -117,9 +118,9 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         };
         sendLobbyState();
         renderLobbyRoster();
-        // If a group call is active, pull the new player into the mesh
-        if (gameState.inCall) {
-          sendToAll({ type: 'CALL_START', peers: getCallRoster() });
+        // If a call is active, let the new player see the Join Call button
+        if (gameState.callActive) {
+          sendToAll({ type: 'CALL_STATE', members: gameState.callMembers });
         }
       });
 
@@ -275,26 +276,34 @@ function setupConnectionHandlers() {
 
 function handleNetworkMessage(data, senderIndex = null) {
   switch (data.type) {
-    case 'CALL_START': {
-      // Someone started a group video call. The host relays a fresh roster
-      // so every client knows all peer IDs, then everyone meshes directly.
-      if (Array.isArray(data.peers) && data.peers.length) {
-        gameState.callRoster = data.peers.filter(p => p && p.peerId && p.peerId !== gameState.myPeerId);
-      }
-      if (gameState.isHost) {
-        // A guest requested the call (or roster changed mid-call) - fan out
-        sendToAll({ type: 'CALL_START', peers: getCallRoster() });
-      }
-      beginCallSession();
+    case 'CALL_STATE': {
+      // Host broadcast the current call member list - everyone syncs buttons/tiles
+      setCallMembers(data.members || []);
       break;
     }
 
-    case 'CALL_END':
-      // Host re-broadcasts so every guest tears down its mesh calls too
-      if (gameState.isHost) {
-        sendToAll({ type: 'CALL_END' });
+    case 'JOIN_CALL':
+      // A guest asked to join (or start) the call - host adds them and rebroadcasts
+      if (gameState.isHost && senderIndex !== null) {
+        const entry = Object.entries(gameState.connections)
+          .find(([, slot]) => slot && slot.playerIndex === senderIndex);
+        if (entry) {
+          addCallMember(entry[0], (entry[1] && entry[1].name) || `Player ${senderIndex + 1}`);
+          broadcastCallState();
+        }
       }
-      endCallSession();
+      break;
+
+    case 'LEAVE_CALL':
+      // A guest left the call - host removes them and rebroadcasts
+      if (gameState.isHost && senderIndex !== null) {
+        const entry = Object.entries(gameState.connections)
+          .find(([, slot]) => slot && slot.playerIndex === senderIndex);
+        if (entry) {
+          removeCallMember(entry[0]);
+          broadcastCallState();
+        }
+      }
       break;
 
     case 'GAME_STATE':
@@ -7413,9 +7422,9 @@ if (sendChatBtn && chatInput) {
 }
 
 // ===== MULTIPLAYER GROUP VIDEO CALL (PeerJS mesh) =====
-// Anyone can start a call. The host relays a CALL_START roster so every
-// client knows all peer IDs; each pair then connects directly (full mesh),
-// so the grid grows with however many players join.
+// Opt-in group call: anyone can start one. Other players see a "Join Call"
+// button and choose to join; once in, they get "Leave Call". The host keeps
+// the authoritative member list (CALL_STATE) and everyone meshes directly.
 
 const SELF_TILE_ID = '__self__';
 
@@ -7423,16 +7432,27 @@ function setCallStatus(msg) {
   document.querySelectorAll('.video-status').forEach(el => { el.textContent = msg; });
 }
 
-function setCallUI(active) {
-  document.querySelectorAll('.js-video-start').forEach(b => { b.style.display = active ? 'none' : ''; });
-  document.querySelectorAll('.js-video-end').forEach(b => { b.style.display = active ? '' : 'none'; });
-  document.body.classList.toggle('video-call-active', active);
+// Button labels/visibility follow call state:
+//   idle            -> "Start Call"
+//   call active     -> "Join Call" (you're not in it)
+//   you're in call  -> "Leave Call"
+function refreshCallButtons() {
+  document.querySelectorAll('.js-video-start').forEach(b => {
+    b.style.display = gameState.inCall ? 'none' : '';
+    b.textContent = gameState.callActive ? 'Join Call' : 'Start Call';
+  });
+  document.querySelectorAll('.js-video-end').forEach(b => {
+    b.style.display = gameState.inCall ? '' : 'none';
+    b.textContent = 'Leave Call';
+  });
+  const callVisible = gameState.inCall || gameState.callActive;
+  document.body.classList.toggle('video-call-active', callVisible);
   const mobileMenu = document.getElementById('mobileMenu');
   if (mobileMenu) {
-    mobileMenu.classList.toggle('video-call-active', active);
-    if (active) mobileMenu.classList.remove('open'); // Close the menu
+    mobileMenu.classList.toggle('video-call-active', callVisible);
+    if (callVisible) mobileMenu.classList.remove('open'); // Close the menu
   }
-  document.querySelectorAll('.minimize-video-btn').forEach(b => { b.style.display = active ? 'flex' : 'none'; });
+  document.querySelectorAll('.minimize-video-btn').forEach(b => { b.style.display = callVisible ? 'flex' : 'none'; });
 }
 
 function getLocalStream() {
@@ -7442,31 +7462,51 @@ function getLocalStream() {
   return gameState.localStreamPromise;
 }
 
-// Everyone in the call, including self: [{peerId, name}]
-function getCallRoster() {
+function selfCallName() {
   if (gameState.isHost) {
-    const roster = [{
-      peerId: gameState.myPeerId,
-      name: (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].name) || 'Player 1'
-    }];
-    Object.entries(gameState.connections).forEach(([pid, slot]) => {
-      roster.push({ peerId: pid, name: (slot && slot.name) || 'Player' });
-    });
-    return roster;
+    return (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].name) || 'Player 1';
   }
-  const roster = (gameState.callRoster || []).slice();
-  if (!roster.some(p => p && p.peerId === gameState.gameId)) {
-    roster.unshift({
-      peerId: gameState.gameId,
-      name: (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].name) || 'Host'
-    });
+  const entry = gameState.lobbyRoster && gameState.lobbyRoster[gameState.myPlayerIndex];
+  return (entry && entry.name) || 'You';
+}
+
+// ----- Call membership (host is authoritative, broadcasts CALL_STATE) -----
+
+function addCallMember(peerId, name) {
+  gameState.callMembers = (gameState.callMembers || []).filter(m => m && m.peerId !== peerId);
+  gameState.callMembers.push({ peerId, name: name || 'Player' });
+  gameState.callActive = gameState.callMembers.length > 0;
+}
+
+function removeCallMember(peerId) {
+  gameState.callMembers = (gameState.callMembers || []).filter(m => m && m.peerId !== peerId);
+  gameState.callActive = gameState.callMembers.length > 0;
+}
+
+function setCallMembers(members) {
+  gameState.callMembers = Array.isArray(members) ? members.filter(m => m && m.peerId) : [];
+  gameState.callActive = gameState.callMembers.length > 0;
+  syncCallMembership();
+  // The call ended for everyone - drop out locally if we're still in it
+  if (!gameState.callActive && gameState.inCall) {
+    leaveCall();
   }
-  return roster.filter(p => p && p.peerId && p.peerId !== gameState.myPeerId);
+}
+
+function broadcastCallState() {
+  if (gameState.isHost) {
+    sendToAll({ type: 'CALL_STATE', members: gameState.callMembers });
+  }
+}
+
+// Other call members (excludes self)
+function getCallPeers() {
+  return (gameState.callMembers || []).filter(m => m && m.peerId && m.peerId !== gameState.myPeerId);
 }
 
 function callPeerName(peerId) {
   if (peerId === SELF_TILE_ID || peerId === gameState.myPeerId) return 'You';
-  const hit = getCallRoster().find(p => p && p.peerId === peerId);
+  const hit = (gameState.callMembers || []).find(m => m && m.peerId === peerId);
   if (hit) return hit.name || 'Player';
   const lobbyHit = (gameState.lobbyRoster || []).find(e => e &&
     (e.peerId === peerId || (e.peerId === 'host' && peerId === gameState.gameId)));
@@ -7530,15 +7570,35 @@ function removeVideoTile(id) {
   refreshVideoGrid();
 }
 
+// Reconcile tiles + mesh legs with the authoritative member list
+function syncCallMembership() {
+  const memberIds = new Set(getCallPeers().map(m => m.peerId));
+  if (gameState.inCall) {
+    getCallPeers().forEach(m => upsertVideoTile(m.peerId, callPeerName(m.peerId)));
+    initiateMeshCalls();
+  }
+  // Drop tiles for people who left the call (or everyone if we left)
+  eachVideoGrid(grid => {
+    grid.querySelectorAll('.video-tile').forEach(tile => {
+      const pid = tile.dataset.peer;
+      if (pid === SELF_TILE_ID) return;
+      if (!gameState.inCall || !memberIds.has(pid)) tile.remove();
+    });
+  });
+  refreshVideoGrid();
+  refreshCallButtons();
+  updateCallStatus();
+}
+
 // ----- Mesh call management -----
 
 function updateCallStatus() {
   if (!gameState.inCall) {
-    setCallStatus('Not connected');
+    setCallStatus(gameState.callActive ? 'Call in progress - press Join Call' : 'Not connected');
     return;
   }
-  const remote = Object.keys(gameState.calls).length;
-  setCallStatus(remote > 0 ? `Video call connected (${remote + 1})` : 'Waiting for players…');
+  const total = Math.max(gameState.callMembers.length, Object.keys(gameState.calls).length + 1);
+  setCallStatus(`In call (${total})`);
 }
 
 function registerCall(call, peerId) {
@@ -7563,8 +7623,9 @@ function registerCall(call, peerId) {
 // so both sides deterministically agree on who calls whom (no glare).
 function initiateMeshCalls() {
   if (!gameState.peer || !gameState.localStream || !gameState.myPeerId) return;
+  if (!gameState.inCall) return;
   const myId = gameState.myPeerId;
-  getCallRoster().forEach(p => {
+  getCallPeers().forEach(p => {
     if (!p || !p.peerId || p.peerId === myId) return;
     if (gameState.calls[p.peerId]) return;
     if (myId > p.peerId) return;
@@ -7601,43 +7662,53 @@ async function beginCallSession() {
     return;
   }
   gameState.inCall = true;
-  setCallUI(true);
+  refreshCallButtons();
   setCallStatus('Starting call…');
   try {
     gameState.localStream = await getLocalStream();
   } catch (err) {
     console.error('Error getting local stream:', err);
     gameState.localStreamPromise = null;
-    endCallSession();
+    leaveCall();
     setCallStatus('Error: Could not access camera');
     alert('Could not access camera/microphone. Please ensure permissions are granted.');
     return;
   }
   upsertVideoTile(SELF_TILE_ID, 'You');
   setVideoTileStream(SELF_TILE_ID, gameState.localStream);
-  initiateMeshCalls();
-  updateCallStatus();
+  syncCallMembership();
 }
 
-function endCallSession() {
+// Leave the call for yourself only (does not end it for others)
+function leaveCall() {
   const calls = Object.values(gameState.calls || {});
   gameState.calls = {};
   gameState.inCall = false;
   calls.forEach(c => { try { c.close(); } catch (e) {} });
-  // Keep the self camera preview; only drop remote participant tiles
+  removeCallMember(gameState.myPeerId);
+  // Drop every remote tile - other players' call legs close on their side
   eachVideoGrid(grid => {
-    grid.querySelectorAll('.video-tile:not([data-peer="__self__"])').forEach(tile => tile.remove());
+    grid.querySelectorAll('.video-tile').forEach(tile => {
+      if (tile.dataset.peer !== SELF_TILE_ID) tile.remove();
+    });
   });
   refreshVideoGrid();
-  setCallUI(false);
+  refreshCallButtons();
+  updateCallStatus();
   setCallStatus(gameState.localStream ? 'Camera on - press Start Call' : 'Not connected');
+  if (gameState.isHost) {
+    broadcastCallState();
+  } else if (gameState.conn && gameState.conn.open) {
+    gameState.conn.send({ type: 'LEAVE_CALL' });
+  }
 }
 
 async function handleIncomingCall(call) {
   const peerId = call.peer;
   console.log('Incoming video call from:', peerId);
-  if (gameState.calls[peerId]) {
-    // Already connected to this peer - drop the duplicate leg
+  // Only accept mesh legs from players who are actually in the call
+  const isMember = getCallPeers().some(m => m.peerId === peerId);
+  if (!gameState.inCall || !isMember || gameState.calls[peerId]) {
     try { call.close(); } catch (e) {}
     return;
   }
@@ -7653,8 +7724,6 @@ async function handleIncomingCall(call) {
     try { call.close(); } catch (e) {}
     return;
   }
-  gameState.inCall = true;
-  setCallUI(true);
   upsertVideoTile(SELF_TILE_ID, 'You');
   setVideoTileStream(SELF_TILE_ID, gameState.localStream);
   registerCall(call, peerId);
@@ -7663,34 +7732,35 @@ async function handleIncomingCall(call) {
   updateCallStatus();
 }
 
-// ----- Button wiring (IDs are duplicated across mobile + desktop panels) -----
+// ----- Button wiring (classes are shared across mobile + desktop panels) -----
 
-document.querySelectorAll('.js-video-start').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (!gameState.peer || !gameState.myPeerId) {
-      setCallStatus('Not connected to opponent');
+// Start Call / Join Call - opt-in: guests ask the host, host joins directly
+function requestJoinCall() {
+  if (!gameState.peer || !gameState.myPeerId) {
+    setCallStatus('Not connected to opponent');
+    return;
+  }
+  if (gameState.isHost) {
+    addCallMember(gameState.myPeerId, selfCallName());
+    broadcastCallState();
+  } else {
+    if (!gameState.conn || !gameState.conn.open) {
+      setCallStatus('Not connected to host');
       return;
     }
-    if (gameState.isHost) {
-      sendToAll({ type: 'CALL_START', peers: getCallRoster() });
-      beginCallSession();
-    } else {
-      if (!gameState.conn || !gameState.conn.open) {
-        setCallStatus('Not connected to host');
-        return;
-      }
-      // Host will rebroadcast CALL_START with the full roster to everyone
-      setCallStatus('Calling…');
-      gameState.conn.send({ type: 'CALL_START' });
-    }
-  });
+    // Optimistically join locally; host confirms via CALL_STATE
+    addCallMember(gameState.myPeerId, selfCallName());
+    gameState.conn.send({ type: 'JOIN_CALL' });
+  }
+  beginCallSession();
+}
+
+document.querySelectorAll('.js-video-start').forEach(btn => {
+  btn.addEventListener('click', requestJoinCall);
 });
 
 document.querySelectorAll('.js-video-end').forEach(btn => {
-  btn.addEventListener('click', () => {
-    sendToAll({ type: 'CALL_END' });
-    endCallSession();
-  });
+  btn.addEventListener('click', leaveCall);
 });
 
 document.querySelectorAll('.minimize-video-btn').forEach(btn => {
@@ -7712,6 +7782,8 @@ document.querySelectorAll('.expand-video-btn').forEach(btn => {
     btn.title = expanded ? 'Collapse video call' : 'Expand video call';
   });
 });
+
+refreshCallButtons();
 
 // End turn button
 if (endTurnBtn) {
