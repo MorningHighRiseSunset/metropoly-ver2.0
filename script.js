@@ -2307,13 +2307,15 @@ function initializeGame() {
     videoPanels.forEach(panel => {
       panel.style.display = 'flex';
     });
-    ensureSelfPreview();
   } else if (gameState.isFakeGame) {
     const aiMovesTitle = document.getElementById('aiMovesTitle');
     if (aiMovesTitle) {
       aiMovesTitle.textContent = 'Player Moves';
     }
   }
+
+  // Show one blank video screen by default in every video panel
+  refreshVideoGrid();
 
   // Start the animation loop
   animateThreeJS();
@@ -7606,11 +7608,16 @@ function eachVideoGrid(fn) {
 function refreshVideoGrid() {
   eachVideoGrid(grid => {
     grid.dataset.count = grid.querySelectorAll('.video-tile').length;
-    grid.querySelectorAll('.video-grid-placeholder').forEach(el => el.remove());
-    if (grid.dataset.count === '0' || (gameState.inCall && grid.dataset.count === '1')) {
+    grid.querySelectorAll('.video-grid-placeholder, .video-screen-placeholder').forEach(el => el.remove());
+    if (grid.dataset.count === '0') {
+      // Default: one blank video screen
+      const blank = document.createElement('div');
+      blank.className = 'video-screen-placeholder';
+      grid.appendChild(blank);
+    } else if (gameState.inCall && grid.dataset.count === '1') {
       const ph = document.createElement('div');
       ph.className = 'video-grid-placeholder';
-      ph.textContent = gameState.inCall ? 'Waiting for players to join…' : 'Camera preview unavailable';
+      ph.textContent = 'Waiting for players to join…';
       grid.appendChild(ph);
     }
   });

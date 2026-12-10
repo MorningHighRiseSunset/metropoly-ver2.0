@@ -1082,14 +1082,41 @@ body {
   min-width: 0;
 }
 
+.players-sidebar > .sidebar-panel-title {
+  margin-bottom: 4px;
+}
+
 .players-list {
   flex: 0 0 auto;
   min-height: 0;
   max-height: 50vh;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  align-content: start;
   overflow-y: auto;
+}
+
+.players-list .player-item {
+  padding: 6px;
+  gap: 6px;
+}
+
+.players-list .player-name {
+  font-size: 0.72rem;
+}
+
+.players-list .player-money {
+  font-size: 0.68rem;
+}
+
+.players-list .player-token-img {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+.players-list .player-token {
+  font-size: 1.1rem;
 }
 
 .player-item {
@@ -1452,6 +1479,15 @@ body {
   font-size: 0.72rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+}
+
+/* Blank video screen shown by default before any call */
+.video-screen-placeholder {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
 }
 
