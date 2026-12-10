@@ -23,7 +23,12 @@ const gameState = {
   opponentModel: null, // Track opponent's selected model
   maxPlayers: 2, // Lobby cap set by host (includes host)
   lobbyRoster: [], // Shared roster: [{ peerId, name, token, ready }] in join order
-  lobbyFull: false // Set when host rejects us because lobby is full
+  lobbyFull: false, // Set when host rejects us because lobby is full
+  calls: {}, // peerId -> MediaConnection (mesh video calls)
+  inCall: false,
+  localStream: null,
+  localStreamPromise: null,
+  callRoster: [] // Guests: last CALL_START roster [{peerId, name}]
 };
 
 // Turn completion flag to prevent multiple rolls
@@ -112,6 +117,10 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         };
         sendLobbyState();
         renderLobbyRoster();
+        // If a group call is active, pull the new player into the mesh
+        if (gameState.inCall) {
+          sendToAll({ type: 'CALL_START', peers: getCallRoster() });
+        }
       });
 
       connection.on('data', (data) => {
@@ -154,66 +163,8 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
       }
     });
 
-    // Handle incoming video calls
-    peer.on('call', (call) => {
-      console.log('Incoming video call from:', call.peer);
-
-      // Get local stream first, then answer the call
-      navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-        .then((localStream) => {
-          const localVideo = document.getElementById('localVideo');
-          if (localVideo) {
-            localVideo.srcObject = localStream;
-          }
-          call.answer(localStream);
-          gameState.currentCall = call;
-          const startVideoCall = document.getElementById('startVideoCall');
-          const endVideoCall = document.getElementById('endVideoCall');
-          if (startVideoCall) startVideoCall.style.display = 'none';
-          if (endVideoCall) endVideoCall.style.display = 'block';
-          document.body.classList.add('video-call-active');
-          const mobileMenu = document.getElementById('mobileMenu');
-          if (mobileMenu) {
-            mobileMenu.classList.add('video-call-active');
-            mobileMenu.classList.remove('open'); // Close the menu
-          }
-          // Show minimize button
-          const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
-          if (minimizeVideoBtn) minimizeVideoBtn.style.display = 'flex';
-        })
-        .catch((err) => {
-          console.error('Error getting local stream:', err);
-          const connectionStatus = document.getElementById('connectionStatus');
-          if (connectionStatus) {
-            connectionStatus.textContent = 'Error: Could not access camera';
-          }
-        });
-
-      call.on('stream', (remoteStream) => {
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
-      });
-
-      call.on('close', () => {
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        const startVideoCall = document.getElementById('startVideoCall');
-        const endVideoCall = document.getElementById('endVideoCall');
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
-        document.body.classList.remove('video-call-active');
-        const mobileMenu = document.getElementById('mobileMenu');
-        if (mobileMenu) mobileMenu.classList.remove('video-call-active');
-      });
-    });
+    // Handle incoming video calls (group mesh call)
+    peer.on('call', handleIncomingCall);
   } else {
     // Guest: create peer with null ID (auto-generated), then connect to host
     const peer = new Peer(null, {
@@ -299,66 +250,8 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
       }
     });
 
-    // Handle incoming video calls
-    peer.on('call', (call) => {
-      console.log('Incoming video call from:', call.peer);
-
-      // Get local stream first, then answer the call
-      navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-        .then((localStream) => {
-          const localVideo = document.getElementById('localVideo');
-          if (localVideo) {
-            localVideo.srcObject = localStream;
-          }
-          call.answer(localStream);
-          gameState.currentCall = call;
-          const startVideoCall = document.getElementById('startVideoCall');
-          const endVideoCall = document.getElementById('endVideoCall');
-          if (startVideoCall) startVideoCall.style.display = 'none';
-          if (endVideoCall) endVideoCall.style.display = 'block';
-          document.body.classList.add('video-call-active');
-          const mobileMenu = document.getElementById('mobileMenu');
-          if (mobileMenu) {
-            mobileMenu.classList.add('video-call-active');
-            mobileMenu.classList.remove('open'); // Close the menu
-          }
-          // Show minimize button
-          const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
-          if (minimizeVideoBtn) minimizeVideoBtn.style.display = 'flex';
-        })
-        .catch((err) => {
-          console.error('Error getting local stream:', err);
-          const connectionStatus = document.getElementById('connectionStatus');
-          if (connectionStatus) {
-            connectionStatus.textContent = 'Error: Could not access camera';
-          }
-        });
-
-      call.on('stream', (remoteStream) => {
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
-      });
-
-      call.on('close', () => {
-        const connectionStatus = document.getElementById('connectionStatus');
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        const startVideoCall = document.getElementById('startVideoCall');
-        const endVideoCall = document.getElementById('endVideoCall');
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
-        document.body.classList.remove('video-call-active');
-        const mobileMenu = document.getElementById('mobileMenu');
-        if (mobileMenu) mobileMenu.classList.remove('video-call-active');
-      });
-    });
+    // Handle incoming video calls (group mesh call)
+    peer.on('call', handleIncomingCall);
   }
 }
 
@@ -382,6 +275,28 @@ function setupConnectionHandlers() {
 
 function handleNetworkMessage(data, senderIndex = null) {
   switch (data.type) {
+    case 'CALL_START': {
+      // Someone started a group video call. The host relays a fresh roster
+      // so every client knows all peer IDs, then everyone meshes directly.
+      if (Array.isArray(data.peers) && data.peers.length) {
+        gameState.callRoster = data.peers.filter(p => p && p.peerId && p.peerId !== gameState.myPeerId);
+      }
+      if (gameState.isHost) {
+        // A guest requested the call (or roster changed mid-call) - fan out
+        sendToAll({ type: 'CALL_START', peers: getCallRoster() });
+      }
+      beginCallSession();
+      break;
+    }
+
+    case 'CALL_END':
+      // Host re-broadcasts so every guest tears down its mesh calls too
+      if (gameState.isHost) {
+        sendToAll({ type: 'CALL_END' });
+      }
+      endCallSession();
+      break;
+
     case 'GAME_STATE':
       // Guest receives initial game state from host
       console.log('Received game state from host');
@@ -7483,134 +7398,295 @@ if (sendChatBtn && chatInput) {
   });
 }
 
-// Video chat buttons (placeholder - not yet implemented)
-// Video chat requires WebRTC peer-to-peer video connection via PeerJS
-// This is a complex feature that needs separate implementation
-const startVideoCall = document.getElementById('startVideoCall');
-const endVideoCall = document.getElementById('endVideoCall');
-const connectionStatus = document.getElementById('connectionStatus');
+// ===== MULTIPLAYER GROUP VIDEO CALL (PeerJS mesh) =====
+// Anyone can start a call. The host relays a CALL_START roster so every
+// client knows all peer IDs; each pair then connects directly (full mesh),
+// so the grid grows with however many players join.
 
-if (startVideoCall) {
-  startVideoCall.addEventListener('click', async () => {
-    if (!gameState.peer || !gameState.opponentPeerId) {
-      if (connectionStatus) {
-        connectionStatus.textContent = 'Not connected to opponent';
-      }
+const SELF_TILE_ID = '__self__';
+
+function setCallStatus(msg) {
+  document.querySelectorAll('#connectionStatus').forEach(el => { el.textContent = msg; });
+}
+
+function setCallUI(active) {
+  document.querySelectorAll('#startVideoCall').forEach(b => { b.style.display = active ? 'none' : ''; });
+  document.querySelectorAll('#endVideoCall').forEach(b => { b.style.display = active ? '' : 'none'; });
+  document.body.classList.toggle('video-call-active', active);
+  const mobileMenu = document.getElementById('mobileMenu');
+  if (mobileMenu) {
+    mobileMenu.classList.toggle('video-call-active', active);
+    if (active) mobileMenu.classList.remove('open'); // Close the menu
+  }
+  document.querySelectorAll('.minimize-video-btn').forEach(b => { b.style.display = active ? 'flex' : 'none'; });
+}
+
+function getLocalStream() {
+  if (!gameState.localStreamPromise) {
+    gameState.localStreamPromise = navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  }
+  return gameState.localStreamPromise;
+}
+
+// Everyone in the call, including self: [{peerId, name}]
+function getCallRoster() {
+  if (gameState.isHost) {
+    const roster = [{
+      peerId: gameState.myPeerId,
+      name: (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].name) || 'Player 1'
+    }];
+    Object.entries(gameState.connections).forEach(([pid, slot]) => {
+      roster.push({ peerId: pid, name: (slot && slot.name) || 'Player' });
+    });
+    return roster;
+  }
+  const roster = (gameState.callRoster || []).slice();
+  if (!roster.some(p => p && p.peerId === gameState.gameId)) {
+    roster.unshift({
+      peerId: gameState.gameId,
+      name: (gameState.lobbyRoster[0] && gameState.lobbyRoster[0].name) || 'Host'
+    });
+  }
+  return roster.filter(p => p && p.peerId && p.peerId !== gameState.myPeerId);
+}
+
+function callPeerName(peerId) {
+  if (peerId === SELF_TILE_ID || peerId === gameState.myPeerId) return 'You';
+  const hit = getCallRoster().find(p => p && p.peerId === peerId);
+  if (hit) return hit.name || 'Player';
+  const lobbyHit = (gameState.lobbyRoster || []).find(e => e &&
+    (e.peerId === peerId || (e.peerId === 'host' && peerId === gameState.gameId)));
+  return lobbyHit ? lobbyHit.name : 'Player';
+}
+
+// ----- Dynamic video tiles (one per participant, in every panel's grid) -----
+
+function eachVideoGrid(fn) {
+  document.querySelectorAll('.video-grid').forEach(fn);
+}
+
+function refreshVideoGrid() {
+  eachVideoGrid(grid => {
+    grid.dataset.count = grid.querySelectorAll('.video-tile').length;
+    grid.querySelectorAll('.video-grid-placeholder').forEach(el => el.remove());
+    if (gameState.inCall && grid.dataset.count === '1') {
+      const ph = document.createElement('div');
+      ph.className = 'video-grid-placeholder';
+      ph.textContent = 'Waiting for players to join…';
+      grid.appendChild(ph);
+    }
+  });
+}
+
+function upsertVideoTile(id, name) {
+  eachVideoGrid(grid => {
+    if (grid.querySelector(`.video-tile[data-peer="${id}"]`)) return;
+    const tile = document.createElement('div');
+    tile.className = 'video-tile';
+    tile.dataset.peer = id;
+    const video = document.createElement('video');
+    video.autoplay = true;
+    video.playsInline = true;
+    if (id === SELF_TILE_ID) video.muted = true;
+    const label = document.createElement('span');
+    label.className = 'video-tile-name';
+    label.textContent = name || 'Player';
+    tile.appendChild(video);
+    tile.appendChild(label);
+    grid.appendChild(tile);
+  });
+  refreshVideoGrid();
+}
+
+function setVideoTileStream(id, stream) {
+  eachVideoGrid(grid => {
+    const tile = grid.querySelector(`.video-tile[data-peer="${id}"]`);
+    if (tile) {
+      const video = tile.querySelector('video');
+      if (video) video.srcObject = stream;
+    }
+  });
+}
+
+function removeVideoTile(id) {
+  eachVideoGrid(grid => {
+    const tile = grid.querySelector(`.video-tile[data-peer="${id}"]`);
+    if (tile) tile.remove();
+  });
+  refreshVideoGrid();
+}
+
+// ----- Mesh call management -----
+
+function updateCallStatus() {
+  if (!gameState.inCall) {
+    setCallStatus('Not connected');
+    return;
+  }
+  const remote = Object.keys(gameState.calls).length;
+  setCallStatus(remote > 0 ? `Video call connected (${remote + 1})` : 'Waiting for players…');
+}
+
+function registerCall(call, peerId) {
+  gameState.calls[peerId] = call;
+  upsertVideoTile(peerId, callPeerName(peerId));
+  call.on('stream', (stream) => {
+    setVideoTileStream(peerId, stream);
+    updateCallStatus();
+  });
+  call.on('close', () => {
+    if (gameState.calls[peerId] === call) {
+      delete gameState.calls[peerId];
+      removeVideoTile(peerId);
+      updateCallStatus();
+    }
+  });
+  call.on('error', (err) => console.error('Video call error:', peerId, err));
+  updateCallStatus();
+}
+
+// Each pair of participants connects directly; the lower peer ID initiates
+// so both sides deterministically agree on who calls whom (no glare).
+function initiateMeshCalls() {
+  if (!gameState.peer || !gameState.localStream || !gameState.myPeerId) return;
+  const myId = gameState.myPeerId;
+  getCallRoster().forEach(p => {
+    if (!p || !p.peerId || p.peerId === myId) return;
+    if (gameState.calls[p.peerId]) return;
+    if (myId > p.peerId) return;
+    try {
+      registerCall(gameState.peer.call(p.peerId, gameState.localStream), p.peerId);
+    } catch (err) {
+      console.error('Failed to start call with', p.peerId, err);
+    }
+  });
+}
+
+async function beginCallSession() {
+  if (gameState.inCall && gameState.localStream) {
+    // Already in a call - pick up any new participants
+    upsertVideoTile(SELF_TILE_ID, 'You');
+    setVideoTileStream(SELF_TILE_ID, gameState.localStream);
+    initiateMeshCalls();
+    updateCallStatus();
+    return;
+  }
+  gameState.inCall = true;
+  setCallUI(true);
+  setCallStatus('Starting call…');
+  try {
+    gameState.localStream = await getLocalStream();
+  } catch (err) {
+    console.error('Error getting local stream:', err);
+    gameState.localStreamPromise = null;
+    endCallSession();
+    setCallStatus('Error: Could not access camera');
+    alert('Could not access camera/microphone. Please ensure permissions are granted.');
+    return;
+  }
+  upsertVideoTile(SELF_TILE_ID, 'You');
+  setVideoTileStream(SELF_TILE_ID, gameState.localStream);
+  initiateMeshCalls();
+  updateCallStatus();
+}
+
+function endCallSession() {
+  const calls = Object.values(gameState.calls || {});
+  gameState.calls = {};
+  gameState.inCall = false;
+  calls.forEach(c => { try { c.close(); } catch (e) {} });
+  eachVideoGrid(grid => {
+    grid.innerHTML = '';
+    grid.removeAttribute('data-count');
+  });
+  if (gameState.localStream) {
+    gameState.localStream.getTracks().forEach(t => t.stop());
+    gameState.localStream = null;
+  }
+  gameState.localStreamPromise = null;
+  setCallUI(false);
+  setCallStatus('Call ended');
+}
+
+async function handleIncomingCall(call) {
+  const peerId = call.peer;
+  console.log('Incoming video call from:', peerId);
+  if (gameState.calls[peerId]) {
+    // Already connected to this peer - drop the duplicate leg
+    try { call.close(); } catch (e) {}
+    return;
+  }
+  try {
+    gameState.localStream = await getLocalStream();
+  } catch (err) {
+    console.error('Error getting local stream:', err);
+    gameState.localStreamPromise = null;
+    try { call.close(); } catch (e) {}
+    return;
+  }
+  if (gameState.calls[peerId]) {
+    try { call.close(); } catch (e) {}
+    return;
+  }
+  gameState.inCall = true;
+  setCallUI(true);
+  upsertVideoTile(SELF_TILE_ID, 'You');
+  setVideoTileStream(SELF_TILE_ID, gameState.localStream);
+  registerCall(call, peerId);
+  call.answer(gameState.localStream);
+  initiateMeshCalls(); // pick up any missing outbound legs (e.g. joined mid-call)
+  updateCallStatus();
+}
+
+// ----- Button wiring (IDs are duplicated across mobile + desktop panels) -----
+
+document.querySelectorAll('#startVideoCall').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!gameState.peer || !gameState.myPeerId) {
+      setCallStatus('Not connected to opponent');
       return;
     }
-
-    try {
-      // Get local media stream
-      const localStream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true
-      });
-
-      // Display local stream
-      const localVideo = document.getElementById('localVideo');
-      if (localVideo) {
-        localVideo.srcObject = localStream;
+    if (gameState.isHost) {
+      sendToAll({ type: 'CALL_START', peers: getCallRoster() });
+      beginCallSession();
+    } else {
+      if (!gameState.conn || !gameState.conn.open) {
+        setCallStatus('Not connected to host');
+        return;
       }
-
-      // Call opponent
-      const call = gameState.peer.call(gameState.opponentPeerId, localStream);
-      gameState.currentCall = call;
-
-      call.on('stream', (remoteStream) => {
-        // Display remote stream
-        const remoteVideo = document.getElementById('remoteVideo');
-        if (remoteVideo) {
-          remoteVideo.srcObject = remoteStream;
-        }
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Video call connected';
-        }
-      });
-
-      call.on('close', () => {
-        if (connectionStatus) {
-          connectionStatus.textContent = 'Call ended';
-        }
-        if (startVideoCall) startVideoCall.style.display = 'block';
-        if (endVideoCall) endVideoCall.style.display = 'none';
-        document.body.classList.remove('video-call-active');
-        const mobileMenu = document.getElementById('mobileMenu');
-        if (mobileMenu) mobileMenu.classList.remove('video-call-active');
-      });
-
-      if (startVideoCall) startVideoCall.style.display = 'none';
-      if (endVideoCall) endVideoCall.style.display = 'block';
-      document.body.classList.add('video-call-active');
-      // Also add to mobile menu
-      const mobileMenu = document.getElementById('mobileMenu');
-      if (mobileMenu) {
-        mobileMenu.classList.add('video-call-active');
-        mobileMenu.classList.remove('open'); // Close the menu
-      }
-      if (connectionStatus) connectionStatus.textContent = 'Calling...';
-
-      // Show minimize button
-      const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
-      if (minimizeVideoBtn) minimizeVideoBtn.style.display = 'flex';
-
-    } catch (err) {
-      console.error('Error starting video call:', err);
-      if (connectionStatus) {
-        connectionStatus.textContent = 'Error: ' + err.message;
-      }
-      alert('Could not access camera/microphone. Please ensure permissions are granted.');
+      // Host will rebroadcast CALL_START with the full roster to everyone
+      setCallStatus('Calling…');
+      gameState.conn.send({ type: 'CALL_START' });
     }
   });
-}
+});
 
-if (endVideoCall) {
-  endVideoCall.addEventListener('click', () => {
-    // Stop local video stream
-    const localVideo = document.getElementById('localVideo');
-    if (localVideo && localVideo.srcObject) {
-      localVideo.srcObject.getTracks().forEach(track => track.stop());
-      localVideo.srcObject = null;
-    }
-
-    // Clear remote video
-    const remoteVideo = document.getElementById('remoteVideo');
-    if (remoteVideo) {
-      remoteVideo.srcObject = null;
-    }
-
-    // Close PeerJS call
-    if (gameState.currentCall) {
-      gameState.currentCall.close();
-      gameState.currentCall = null;
-    }
-
-    if (connectionStatus) {
-      connectionStatus.textContent = 'Not connected';
-    }
-    if (startVideoCall) startVideoCall.style.display = 'block';
-    if (endVideoCall) endVideoCall.style.display = 'none';
-    document.body.classList.remove('video-call-active');
-    const mobileMenu = document.getElementById('mobileMenu');
-    if (mobileMenu) mobileMenu.classList.remove('video-call-active');
-    mobileMenu.classList.remove('minimized');
-
-    // Hide minimize button
-    const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
-    if (minimizeVideoBtn) minimizeVideoBtn.style.display = 'none';
+document.querySelectorAll('#endVideoCall').forEach(btn => {
+  btn.addEventListener('click', () => {
+    sendToAll({ type: 'CALL_END' });
+    endCallSession();
   });
-}
+});
 
-// Minimize video button
-const minimizeVideoBtn = document.getElementById('minimizeVideoBtn');
-if (minimizeVideoBtn) {
-  minimizeVideoBtn.addEventListener('click', () => {
+document.querySelectorAll('.minimize-video-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
     const mobileMenu = document.getElementById('mobileMenu');
     if (mobileMenu) {
       mobileMenu.classList.toggle('minimized');
-      minimizeVideoBtn.textContent = mobileMenu.classList.contains('minimized') ? '+' : '−';
+      btn.textContent = mobileMenu.classList.contains('minimized') ? '+' : '−';
     }
   });
-}
+});
+
+document.querySelectorAll('.expand-video-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const panel = btn.closest('.sidebar-panel--video');
+    if (!panel) return;
+    const expanded = panel.classList.toggle('video-expanded');
+    btn.textContent = expanded ? '✕' : '⤢';
+    btn.title = expanded ? 'Collapse video call' : 'Expand video call';
+  });
+});
 
 // End turn button
 if (endTurnBtn) {
