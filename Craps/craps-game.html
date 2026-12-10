@@ -626,7 +626,7 @@
     <script>
         // Initialize function for main game integration - defined immediately
         window.initCrapsMinigame = function(container, initialBalance, balanceCallback) {
-            balance = Number.isFinite(initialBalance) ? initialBalance : 100000;
+            balance = Number.isFinite(initialBalance) ? initialBalance : 1000;
             updateBalance();
 
             // Listen for balance from parent window
@@ -659,7 +659,7 @@
             document.body.classList.add('iframe-mode');
         }
 
-        let balance = 100000; // Testing balance
+        let balance = 1000;
 
 function createDiceTexture(value) {
   const size = 512;
