@@ -289,6 +289,7 @@ function handleNetworkMessage(data, senderIndex = null) {
           .find(([, slot]) => slot && slot.playerIndex === senderIndex);
         if (entry) {
           addCallMember(entry[0], (entry[1] && entry[1].name) || `Player ${senderIndex + 1}`);
+          syncCallMembership(); // host must initiate its half of new mesh legs too
           broadcastCallState();
         }
       }
@@ -301,6 +302,7 @@ function handleNetworkMessage(data, senderIndex = null) {
           .find(([, slot]) => slot && slot.playerIndex === senderIndex);
         if (entry) {
           removeCallMember(entry[0]);
+          syncCallMembership();
           broadcastCallState();
         }
       }
