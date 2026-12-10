@@ -1083,8 +1083,9 @@ body {
 }
 
 .players-list {
-  flex: 1;
-  min-height: 60px;
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: 120px;
   display: flex;
   flex-direction: column;
   gap: 4px;
