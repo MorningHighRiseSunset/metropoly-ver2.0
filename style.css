@@ -1085,7 +1085,7 @@ body {
 .players-list {
   flex: 0 0 auto;
   min-height: 0;
-  max-height: 120px;
+  max-height: 50vh;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1150,8 +1150,9 @@ body {
 }
 
 .sidebar-panel--ai-moves {
-  flex: 1 1 auto;
-  min-height: 120px;
+  flex: 0 0 auto;
+  height: 150px;
+  max-height: 150px;
 }
 
 .ai-moves.panel-scroll {
@@ -1191,16 +1192,19 @@ body {
 }
 
 .sidebar-panel--chat {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 130px;
 }
 
 .chat-messages.panel-scroll {
-  max-height: 72px;
+  flex: 1;
+  min-height: 0;
   margin-bottom: 12px;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 6px;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.04);
+  overflow-y: auto;
 }
 
 .chat-message {
