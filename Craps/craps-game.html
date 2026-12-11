@@ -627,7 +627,25 @@
         // Initialize function for main game integration - defined immediately
         window.initCrapsMinigame = function(container, initialBalance, balanceCallback) {
             balance = Number.isFinite(initialBalance) ? initialBalance : 1000;
+
+            // Reset all table state - bets/point/audit snapshots from a previous
+            // session must not leak into this one. Stakes were already deducted
+            // from the synced balance, so wiping bets forfeits them cleanly.
+            bets = {};
+            isPointPhase = false;
+            point = null;
+            isRolling = false;
+            rollLedger = [];
+            rollBalanceBefore = 0;
+            rollBetsBefore = null;
+            if (rollBtn) { rollBtn.disabled = false; rollBtn.textContent = 'Roll Dice'; }
+            if (clearBtn) clearBtn.disabled = false;
+            if (diceResultEl) diceResultEl.textContent = '';
+            if (pointIndicatorEl) { pointIndicatorEl.textContent = ''; pointIndicatorEl.style.display = 'none'; }
+
             updateBalance();
+            renderTableChips();
+            clearLog();
 
             // Listen for balance from parent window
             window.addEventListener('message', function(event) {
