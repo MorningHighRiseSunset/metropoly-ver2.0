@@ -328,16 +328,14 @@ function settle(outcome, playerBet, bankerBet, tieBet){
 }
 // Independent re-derivation of baccarat returns used to audit every settlement.
 // Returns { returnAmount, keptStake, winningBet } - returnAmount includes
-// returned stakes, keptStake is the winning bet that stays on the felt.
+// returned stakes. Bets are cleared after every coup, so keptStake is always 0.
 function auditBaccaratSettlement(outcome, playerBet, bankerBet, tieBet){
   let returnAmount = 0, keptStake = 0, winningBet = 0;
   if(outcome==="player"){
     returnAmount = playerBet*2;               // stake back + even money
-    keptStake = playerBet;                    // winning bet stands for next round
     winningBet = playerBet;
   } else if(outcome==="banker"){
     returnAmount = Math.floor(bankerBet*1.95); // 0.95:1 after 5% commission
-    keptStake = bankerBet;
     winningBet = bankerBet;
   } else { // tie - all stakes returned, tie pays 9:1
     returnAmount = playerBet+bankerBet+tieBet*10;
@@ -552,27 +550,21 @@ function dealNextCard(){
       persist();
       state.phase="result"; state.outcome=outcome; state.shoe=deck;
 
-      // Clear bets if they lost, keep them if they won (baccarat rules)
+      // Clear all bets after every coup (standard baccarat - no standing bets)
+      state.bets={};
       if(outcome==="player" && playerBet>0){
-        const keptBet = state.bets["player-4"];
-        state.bets = {"player-4": keptBet}; // stake already re-deducted via audit.keptStake
         addLog(`PLAYER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "player-win");
       } else if(outcome==="banker" && bankerBet>0){
-        const keptBet = state.bets["banker-4"];
-        state.bets = {"banker-4": keptBet}; // stake already re-deducted via audit.keptStake
         addLog(`BANKER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "banker-win");
       } else if(outcome==="tie" && tieBet>0){
-        state.bets={};
         addLog(`TIE! You: ${p}, Banker: ${b}.`, "tie");
         addLog(`Tie bet wins 9:1. Bet $${tieBet.toLocaleString()} → Won $${(tieBet * 9).toLocaleString()}.`, "tie");
         addLog(`Player and Banker bets returned ($${(playerBet + bankerBet).toLocaleString()}).`, "info");
         addLog(`Total payout: $${payout.toLocaleString()} (bet + winnings)`, "tie");
       } else if(outcome==="tie"){
-        state.bets={};
         addLog(`TIE! You: ${p}, Banker: ${b}.`, "tie");
         addLog(`No tie bet. All bets returned (push). No winnings.`, "info");
       } else{
-        state.bets={};
         addLog(`${outcome.toUpperCase()}! You: ${p}, Banker: ${b}. Lost: $${originalBet.toLocaleString()}`, outcome);
       }
 
