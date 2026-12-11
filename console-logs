@@ -1,0 +1,1028 @@
+Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+script.js:4035 Cleared preload for position 14
+script.js:5445 Player 5 drew a community-chest card: Pay $200 doctor's fee
+script.js:2547 [MONEY TRACE] Player 5: $1685 -> $1485 @ executeCardAction <- handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13
+script.js:3994 Preloaded video 2/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4
+script.js:3994 Preloaded video 1/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4
+script.js:3994 Preloaded video 3/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4
+script.js:4001 All 3 videos preloaded for position 23
+script.js:3994 Preloaded video 1/1 for position 21: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4
+script.js:4001 All 1 videos preloaded for position 21
+script.js:4875 Starting dice roll for player: Player 6
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 6 2 Total: 8
+script.js:5018 Moving Player 6 from position 12 to 20 (roll: 8)
+script.js:5051 Player 6 completed movement to position 20
+script.js:5260 Landed on position 20 (FREE PARKING), type: corner
+script.js:4035 Cleared preload for position 19
+script.js:4035 Cleared preload for position 18
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Little%20White%20Wedding%20Chapel%201.mp4
+script.js:3994 Preloaded video 2/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4
+script.js:3994 Preloaded video 3/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4
+script.js:3994 Preloaded video 1/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel1.mp4
+script.js:3994 Preloaded video 1/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4
+script.js:4001 All 3 videos preloaded for position 24
+script.js:3994 Preloaded video 2/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:3994 Preloaded video 4/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Little%20White%20Wedding%20Chapel%202.mp4
+script.js:4001 All 4 videos preloaded for position 25
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 1 Total: 4
+script.js:5018 Moving Player 1 from position 32 to 36 (roll: 4)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 36
+script.js:5260 Landed on position 36 (The Cosmopolitan), type: property
+script.js:4035 Cleared preload for position 35
+script.js:4035 Cleared preload for position 34
+script.js:6233 Player 1 played slots at The Cosmopolitan (simulated)
+script.js:3994 Preloaded video 3/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/horse6.mp4
+script.js:3994 Preloaded video 1/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%202.mp4
+script.js:3994 Preloaded video 1/1 for position 39: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:4001 All 1 videos preloaded for position 39
+script.js:3994 Preloaded video 2/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%201.mp4
+script.js:4001 All 3 videos preloaded for position 38
+script.js:2547 [MONEY TRACE] Player 1: $2005 -> $1974 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 2: $1701 -> $1732 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 1 paid $31 rent to Player 2 for The Cosmopolitan
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 1 Total: 2
+script.js:5018 Moving Player 2 from position 27 to 29 (roll: 2)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 29
+script.js:5260 Landed on position 29 (Caesars Palace), type: property
+script.js:4035 Cleared preload for position 25
+script.js:4035 Cleared preload for position 24
+script.js:4035 Cleared preload for position 23
+script.js:6233 Player 2 played poker at Caesars Palace (simulated)
+script.js:3994 Preloaded video 2/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip4.mp4
+script.js:3994 Preloaded video 1/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Imgoingtojail.mp4
+script.js:3994 Preloaded video 4/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailclip6.mp4_1743296163946.mp4
+script.js:3994 Preloaded video 6/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailmoment3%28cropped%29.mp4
+script.js:3994 Preloaded video 5/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailmoment2%28cropped%29.mp4
+script.js:3994 Preloaded video 3/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip5.mp4
+script.js:4001 All 6 videos preloaded for position 30
+script.js:3994 Preloaded video 1/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues1.mp4
+script.js:3994 Preloaded video 2/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues2.mp4
+script.js:3994 Preloaded video 3/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues3.mp4
+script.js:4001 All 3 videos preloaded for position 33
+script.js:2547 [MONEY TRACE] Player 2: $1732 -> $1947 @ https://current-metropoly-game.vercel.app/script.js:5366:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 1 Total: 3
+script.js:5018 Moving Player 3 from position 34 to 37 (roll: 3)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 37
+script.js:5260 Landed on position 37 (The Mirage), type: property
+script.js:4035 Cleared preload for position 36
+script.js:4035 Cleared preload for position 33
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 2/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%202.mp4
+script.js:3994 Preloaded video 5/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%205.mp4
+pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+script.js:3994 Preloaded video 4/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%204.mp4
+script.js:3994 Preloaded video 3/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%203.mp4
+script.js:3994 Preloaded video 1/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaidersVid.mp4
+script.js:4001 All 5 videos preloaded for position 1
+script.js:3994 Preloaded video 1/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix.mp4
+script.js:3994 Preloaded video 2/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20End.mp4
+script.js:4006 Failed to preload video 3/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20Race.mp4
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:5074 Stale fallback timeout detected, ignoring
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 5 Total: 8
+script.js:5018 Moving Player 4 from position 6 to 14 (roll: 8)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 14
+script.js:5260 Landed on position 14 (Las Vegas Monorail), type: railroad
+script.js:4035 Cleared preload for position 9
+script.js:4035 Cleared preload for position 8
+script.js:2547 [MONEY TRACE] Player 4: $2511 -> $2483 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 3: $1743 -> $1771 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 4 paid $28 rent to Player 3 for Las Vegas Monorail
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 2/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL3.mp4
+script.js:3994 Preloaded video 1/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL2.mp4
+script.js:3994 Preloaded video 3/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL4.mp4
+script.js:4001 All 3 videos preloaded for position 16
+script.js:3994 Preloaded video 1/2 for position 18: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%201.mp4
+script.js:3994 Preloaded video 2/2 for position 18: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%202.mp4
+script.js:4001 All 2 videos preloaded for position 18
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 5 Total: 9
+script.js:5018 Moving Player 5 from position 17 to 26 (roll: 9)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 26
+script.js:5260 Landed on position 26 (Community Cards), type: community-chest
+script.js:4035 Cleared preload for position 21
+script.js:5445 Player 5 drew a community-chest card: Pay $150 per property for repairs
+script.js:2547 [MONEY TRACE] Player 5: $1485 -> $1035 @ executeCardAction <- handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13
+script.js:3994 Preloaded video 2/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace3.mp4
+script.js:3994 Preloaded video 1/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace1.mp4
+script.js:3994 Preloaded video 3/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace4.mp4
+script.js:4001 All 3 videos preloaded for position 29
+script.js:3994 Preloaded video 1/1 for position 27: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Sphere%201.mp4
+script.js:4001 All 1 videos preloaded for position 27
+script.js:4875 Starting dice roll for player: Player 6
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 4 Total: 5
+script.js:5018 Moving Player 6 from position 20 to 25 (roll: 5)
+script.js:5051 Player 6 completed movement to position 25
+script.js:5260 Landed on position 25 (Las Vegas Little White Wedding Chapel), type: property
+script.js:6710 Video buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4 (buffering count: 1)
+script.js:3994 Preloaded video 1/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%201.mp4
+script.js:3994 Preloaded video 2/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues2.mp4
+script.js:3994 Preloaded video 1/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues1.mp4
+script.js:3994 Preloaded video 3/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues3.mp4
+script.js:4001 All 3 videos preloaded for position 33
+script.js:3994 Preloaded video 4/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%204.mp4
+script.js:3994 Preloaded video 3/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%203.mp4
+script.js:3994 Preloaded video 2/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%202.mp4
+script.js:3994 Preloaded video 5/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%205.mp4
+script.js:4001 All 5 videos preloaded for position 34
+script.js:6732 Video can play: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:6669 Video started playing: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:6705 Updated recently played for position 25: Array(1)
+script.js:6651 Video loaded successfully: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:6741 Video can play through without buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:2547 [MONEY TRACE] Player 6: $3584 -> $3546 @ document.getElementById.onclick
+script.js:2547 [MONEY TRACE] Player 2: $1947 -> $1985 @ document.getElementById.onclick
+script.js:6868 Player 6 paid $38 rent to Player 2 for Las Vegas Little White Wedding Chapel
+script.js:7155 endTurn already called for this turn, ignoring
+script.js:6627 Video error for https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4: Event
+script.js:6599 Video failed to load: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4 Error: Video load error - skipping to next
+    at propertyVideo.onerror (script.js:6629:16)
+script.js:6603 Marked video 2/4 as failed, total tried: 1
+script.js:6621 Trying next video at index 2
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 6 Total: 10
+script.js:5018 Moving Player 1 from position 36 to 6 (roll: 10)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 6
+script.js:5260 Landed on position 6 (Speed Vegas Off Roading), type: property
+script.js:4035 Cleared preload for position 3
+script.js:4035 Cleared preload for position 1
+script.js:2547 [MONEY TRACE] Player 1: $1974 -> $1946 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 6: $3546 -> $3574 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 1 paid $28 rent to Player 6 for Speed Vegas Off Roading
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 4/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights.mp4
+script.js:3994 Preloaded video 1/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%201.mp4
+script.js:3994 Preloaded video 5/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights%202.mp4
+script.js:3994 Preloaded video 3/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%203.mp4
+script.js:3994 Preloaded video 2/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%202.mp4
+script.js:4001 All 5 videos preloaded for position 8
+script.js:3994 Preloaded video 1/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%201.mp4
+script.js:3994 Preloaded video 2/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%202.mp4
+script.js:3994 Preloaded video 3/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%203.mp4
+script.js:4001 All 3 videos preloaded for position 9
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 5 Total: 6
+script.js:5018 Moving Player 2 from position 29 to 35 (roll: 6)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 35
+script.js:5260 Landed on position 35 (Wynn Las Vegas), type: property
+script.js:4035 Cleared preload for position 34
+script.js:4035 Cleared preload for position 33
+script.js:4035 Cleared preload for position 30
+script.js:4035 Cleared preload for position 29
+script.js:6233 Player 2 played craps at Wynn Las Vegas (simulated)
+script.js:3994 Preloaded video 3/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%203.mp4
+script.js:3994 Preloaded video 4/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%204.mp4
+script.js:3994 Preloaded video 2/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%202.mp4
+script.js:3994 Preloaded video 1/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaidersVid.mp4
+script.js:3994 Preloaded video 5/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%205.mp4
+script.js:4001 All 5 videos preloaded for position 1
+script.js:3994 Preloaded video 3/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan3.mp4
+script.js:3994 Preloaded video 2/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan2.mp4
+script.js:3994 Preloaded video 1/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan1.mp4
+script.js:4001 All 3 videos preloaded for position 36
+script.js:2547 [MONEY TRACE] Player 2: $1985 -> $1947 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 5: $1035 -> $1073 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 2 paid $38 rent to Player 5 for Wynn Las Vegas
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 3 Total: 7
+script.js:5018 Moving Player 3 from position 37 to 4 (roll: 7)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 4
+script.js:5260 Landed on position 4 (Income Tax), type: tax
+script.js:4035 Cleared preload for position 1
+script.js:4035 Cleared preload for position 39
+script.js:4035 Cleared preload for position 38
+script.js:2547 [MONEY TRACE] Player 3: $1771 -> $1621 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- animate
+script.js:5430 Player 3 paid $150
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/3 for position 5: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Monorail.mp4
+script.js:3994 Preloaded video 1/1 for position 6: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Offroading%201.mp4
+script.js:4001 All 1 videos preloaded for position 6
+script.js:3994 Preloaded video 1/3 for position 5: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:3994 Preloaded video 2/3 for position 5: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail2.mp4
+script.js:4001 All 3 videos preloaded for position 5
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:5074 Stale fallback timeout detected, ignoring
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 1 Total: 4
+script.js:5018 Moving Player 4 from position 14 to 18 (roll: 4)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 18
+script.js:5260 Landed on position 18 (Santa Fe Hotel and Casino), type: property
+script.js:4035 Cleared preload for position 16
+script.js:6233 Player 4 played poker at Santa Fe Hotel and Casino (simulated)
+script.js:3994 Preloaded video 2/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre2.mp4
+script.js:3994 Preloaded video 1/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre1.mp4
+script.js:3994 Preloaded video 4/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre4.mp4
+script.js:3994 Preloaded video 1/1 for position 21: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4
+script.js:4001 All 1 videos preloaded for position 21
+script.js:3994 Preloaded video 3/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre3.mp4
+script.js:4001 All 4 videos preloaded for position 19
+script.js:2547 [MONEY TRACE] Player 4: $2483 -> $2454 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 1: $1946 -> $1975 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 4 paid $29 rent to Player 1 for Santa Fe Hotel and Casino
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 5 Total: 8
+script.js:5018 Moving Player 5 from position 26 to 34 (roll: 8)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 34
+script.js:5260 Landed on position 34 (Bet MGM), type: property
+script.js:2547 [MONEY TRACE] Player 5: $1073 -> $1035 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 2: $1947 -> $1985 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 5 paid $38 rent to Player 2 for Bet MGM
+script.js:4875 Starting dice roll for player: Player 6
+script.js:3994 Preloaded video 2/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%201.mp4
+script.js:3994 Preloaded video 3/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/horse6.mp4
+script.js:3994 Preloaded video 1/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%202.mp4
+script.js:4001 All 3 videos preloaded for position 38
+script.js:3994 Preloaded video 2/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas2.mp4
+script.js:3994 Preloaded video 1/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas1.mp4
+script.js:3994 Preloaded video 3/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas3.mp4
+script.js:4001 All 3 videos preloaded for position 35
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 5 6 Total: 11
+script.js:5018 Moving Player 6 from position 25 to 36 (roll: 11)
+script.js:5051 Player 6 completed movement to position 36
+script.js:5260 Landed on position 36 (The Cosmopolitan), type: property
+script.js:4035 Cleared preload for position 35
+script.js:3994 Preloaded video 5/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%205.mp4
+script.js:3994 Preloaded video 3/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%203.mp4
+script.js:3994 Preloaded video 4/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%204.mp4
+script.js:3994 Preloaded video 1/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaidersVid.mp4
+script.js:3994 Preloaded video 2/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%202.mp4
+script.js:4001 All 5 videos preloaded for position 1
+script.js:3994 Preloaded video 1/1 for position 39: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:4001 All 1 videos preloaded for position 39
+script.js:2547 [MONEY TRACE] Player 6: $3574 -> $3349 @ balanceCallback <- syncBalanceToParent <- HTMLButtonElement.spin
+script.js:6121 [CASINO SYNC] iframe balance $3349 -> Player 6 money $3574 -> $3349
+script.js:2547 [MONEY TRACE] Player 6: $3349 -> $4124 @ balanceCallback <- syncBalanceToParent <- HTMLButtonElement.spin
+script.js:6121 [CASINO SYNC] iframe balance $4124 -> Player 6 money $3349 -> $4124
+script.js:6121 [CASINO SYNC] iframe balance $4124 -> Player 6 money $4124 -> $4124
+script.js:6193 [CASINO DEBUG] Synced balance from casino: $4124 to Player 6 ($4124 -> $4124)
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:2547 [MONEY TRACE] Player 6: $4124 -> $4093 @ document.getElementById.onclick
+script.js:2547 [MONEY TRACE] Player 2: $1985 -> $2016 @ document.getElementById.onclick
+script.js:6868 Player 6 paid $31 rent to Player 2 for The Cosmopolitan
+script.js:7155 endTurn already called for this turn, ignoring
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 3 Total: 7
+script.js:5018 Moving Player 1 from position 6 to 13 (roll: 7)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 13
+script.js:5260 Landed on position 13 (Venetian), type: property
+script.js:4035 Cleared preload for position 9
+script.js:4035 Cleared preload for position 8
+script.js:6233 Player 1 played baccarat at Venetian (simulated)
+script.js:3994 Preloaded video 1/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL2.mp4
+script.js:3994 Preloaded video 2/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL3.mp4
+script.js:3994 Preloaded video 3/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Monorail.mp4
+script.js:3994 Preloaded video 3/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL4.mp4
+script.js:4001 All 3 videos preloaded for position 16
+script.js:3994 Preloaded video 1/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:3994 Preloaded video 2/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail2.mp4
+script.js:4001 All 3 videos preloaded for position 14
+script.js:2547 [MONEY TRACE] Player 1: $1975 -> $1730 @ https://current-metropoly-game.vercel.app/script.js:5366:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 1 Total: 3
+script.js:5018 Moving Player 2 from position 35 to 38 (roll: 3)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 38
+script.js:5260 Landed on position 38 (Horseback Riding), type: property
+script.js:4035 Cleared preload for position 37
+script.js:4035 Cleared preload for position 36
+script.js:2547 [MONEY TRACE] Player 2: $2016 -> $1987 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 5: $1035 -> $1064 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 2 paid $29 rent to Player 5 for Horseback Riding
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20Race.mp4:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+script.js:4006 Failed to preload video 3/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20Race.mp4
+script.js:3994 Preloaded video 1/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%201.mp4
+script.js:3994 Preloaded video 5/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights%202.mp4
+script.js:3994 Preloaded video 3/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%203.mp4
+script.js:3994 Preloaded video 2/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix%20End.mp4
+script.js:3994 Preloaded video 1/3 for position 3: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Grand%20Prix.mp4
+script.js:4001 All 3 videos preloaded for position 3
+script.js:3994 Preloaded video 2/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%202.mp4
+script.js:3994 Preloaded video 4/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights.mp4
+script.js:4001 All 5 videos preloaded for position 8
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 2 Total: 6
+script.js:5018 Moving Player 3 from position 4 to 10 (roll: 6)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 10
+script.js:5255 Player 3 is just visiting Jail (position 10) - no penalty
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:5074 Stale fallback timeout detected, ignoring
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 6 Total: 8
+script.js:5018 Moving Player 4 from position 18 to 26 (roll: 8)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 26
+script.js:5260 Landed on position 26 (Community Cards), type: community-chest
+script.js:4035 Cleared preload for position 21
+script.js:5445 Player 4 drew a community-chest card: Collect $400 life insurance payout
+script.js:2547 [MONEY TRACE] Player 4: $2454 -> $2854 @ executeCardAction <- handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Imgoingtojail.mp4
+script.js:3994 Preloaded video 2/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip4.mp4
+script.js:3994 Preloaded video 3/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip5.mp4
+script.js:3994 Preloaded video 4/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailclip6.mp4_1743296163946.mp4
+script.js:3994 Preloaded video 5/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailmoment2%28cropped%29.mp4
+script.js:3994 Preloaded video 6/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailmoment3%28cropped%29.mp4
+script.js:4001 All 6 videos preloaded for position 30
+script.js:3994 Preloaded video 3/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace4.mp4
+script.js:3994 Preloaded video 1/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace1.mp4
+script.js:3994 Preloaded video 2/3 for position 29: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Caesars%20Palace3.mp4
+script.js:4001 All 3 videos preloaded for position 29
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 5 Total: 6
+script.js:5018 Moving Player 5 from position 34 to 0 (roll: 6)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 0
+script.js:5260 Landed on position 0 (GO), type: corner
+script.js:4035 Cleared preload for position 39
+script.js:4035 Cleared preload for position 38
+script.js:3994 Preloaded video 1/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Imgoingtojail.mp4
+script.js:3994 Preloaded video 2/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%202.mp4
+script.js:3994 Preloaded video 5/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailmoment2%28cropped%29.mp4
+script.js:3994 Preloaded video 1/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%201.mp4
+script.js:3994 Preloaded video 3/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%203.mp4
+script.js:4001 All 3 videos preloaded for position 9
+script.js:3994 Preloaded video 2/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip4.mp4
+script.js:3994 Preloaded video 4/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailclip6.mp4_1743296163946.mp4
+script.js:3994 Preloaded video 3/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip5.mp4
+script.js:3994 Preloaded video 6/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailmoment3%28cropped%29.mp4
+script.js:4001 All 6 videos preloaded for position 10
+script.js:4875 Starting dice roll for player: Player 6
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 2 Total: 3
+script.js:5018 Moving Player 6 from position 36 to 39 (roll: 3)
+script.js:5051 Player 6 completed movement to position 39
+script.js:5260 Landed on position 39 (T-Mobile Arena), type: property
+script.js:6710 Video buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4 (buffering count: 1)
+script.js:6732 Video can play: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:6669 Video started playing: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:6705 Updated recently played for position 39: Array(0)
+script.js:6651 Video loaded successfully: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:6741 Video can play through without buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:3994 Preloaded video 3/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel4.mp4
+script.js:3994 Preloaded video 1/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid.mp4
+script.js:3994 Preloaded video 2/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel3.mp4
+script.js:3994 Preloaded video 5/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid5.mp4
+script.js:3994 Preloaded video 4/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/brothelVideo5.mp4
+script.js:4001 All 5 videos preloaded for position 11
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7155 endTurn already called for this turn, ignoring
+script.js:6627 Video error for https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4: Event
+script.js:6599 Video failed to load: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4 Error: Video load error - skipping to next
+    at propertyVideo.onerror (script.js:6629:16)
+script.js:6603 Marked video 1/1 as failed, total tried: 1
+script.js:6606 All videos failed, showing blank
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 2 Total: 4
+script.js:5018 Moving Player 1 from position 13 to 17 (roll: 4)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 17
+script.js:5260 Landed on position 17 (Community Cards), type: community-chest
+script.js:4035 Cleared preload for position 16
+script.js:4035 Cleared preload for position 14
+script.js:4035 Cleared preload for position 11
+script.js:5445 Player 1 drew a community-chest card: Collect $400 inheritance
+script.js:2547 [MONEY TRACE] Player 1: $1730 -> $2130 @ executeCardAction <- handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4
+script.js:3994 Preloaded video 2/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4
+script.js:3994 Preloaded video 1/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4
+script.js:4001 All 3 videos preloaded for position 23
+script.js:3994 Preloaded video 1/1 for position 21: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4
+script.js:4001 All 1 videos preloaded for position 21
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 1 Total: 3
+script.js:5018 Moving Player 2 from position 38 to 1 (roll: 3)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 1
+script.js:5260 Landed on position 1 (Las Vegas Raiders), type: property
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid.mp4
+script.js:3994 Preloaded video 2/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel3.mp4
+script.js:3994 Preloaded video 3/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel4.mp4
+script.js:3994 Preloaded video 5/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid5.mp4
+script.js:3994 Preloaded video 4/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/brothelVideo5.mp4
+script.js:4001 All 5 videos preloaded for position 11
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 3 Total: 4
+script.js:5018 Moving Player 3 from position 10 to 14 (roll: 4)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 14
+script.js:5260 Landed on position 14 (Las Vegas Monorail), type: railroad
+script.js:4035 Cleared preload for position 11
+script.js:4035 Cleared preload for position 10
+script.js:4035 Cleared preload for position 9
+script.js:4035 Cleared preload for position 8
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL2.mp4
+script.js:3994 Preloaded video 2/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4
+script.js:3994 Preloaded video 2/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL3.mp4
+script.js:3994 Preloaded video 3/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL4.mp4
+script.js:4001 All 3 videos preloaded for position 16
+script.js:3994 Preloaded video 1/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4
+script.js:3994 Preloaded video 3/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4
+script.js:4001 All 3 videos preloaded for position 24
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:5074 Stale fallback timeout detected, ignoring
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 5 5 Total: 10
+script.js:5018 Moving Player 4 from position 26 to 36 (roll: 10)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 36
+script.js:5260 Landed on position 36 (The Cosmopolitan), type: property
+script.js:4035 Cleared preload for position 30
+script.js:6233 Player 4 played slots at The Cosmopolitan (simulated)
+script.js:3994 Preloaded video 3/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/horse6.mp4
+script.js:3994 Preloaded video 1/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%202.mp4
+script.js:3994 Preloaded video 2/3 for position 38: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%201.mp4
+script.js:4001 All 3 videos preloaded for position 38
+script.js:3994 Preloaded video 1/4 for position 37: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%201.mp4
+script.js:3994 Preloaded video 2/4 for position 37: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%202.mp4
+script.js:3994 Preloaded video 4/4 for position 37: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Mirage%201.mp4
+script.js:3994 Preloaded video 3/4 for position 37: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%203.mp4
+script.js:4001 All 4 videos preloaded for position 37
+script.js:2547 [MONEY TRACE] Player 4: $2854 -> $2823 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 2: $1987 -> $2018 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 4 paid $31 rent to Player 2 for The Cosmopolitan
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 5 Total: 8
+script.js:5018 Moving Player 5 from position 0 to 8 (roll: 8)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 8
+script.js:5260 Landed on position 8 (Las Vegas Golden Knights), type: property
+script.js:4035 Cleared preload for position 6
+script.js:4035 Cleared preload for position 5
+script.js:4035 Cleared preload for position 3
+script.js:2547 [MONEY TRACE] Player 5: $1064 -> $1033 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 3: $1621 -> $1652 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 5 paid $31 rent to Player 3 for Las Vegas Golden Knights
+script.js:3994 Preloaded video 1/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%201.mp4
+script.js:3994 Preloaded video 2/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%202.mp4
+script.js:4875 Starting dice roll for player: Player 6
+script.js:3994 Preloaded video 2/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip4.mp4
+script.js:3994 Preloaded video 3/3 for position 9: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MavHeli%203.mp4
+script.js:4001 All 3 videos preloaded for position 9
+script.js:3994 Preloaded video 5/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailmoment2%28cropped%29.mp4
+script.js:3994 Preloaded video 6/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailmoment3%28cropped%29.mp4
+script.js:3994 Preloaded video 4/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailclip6.mp4_1743296163946.mp4
+script.js:3994 Preloaded video 3/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip5.mp4
+script.js:3994 Preloaded video 1/6 for position 10: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Imgoingtojail.mp4
+script.js:4001 All 6 videos preloaded for position 10
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 5 1 Total: 6
+script.js:5018 Moving Player 6 from position 39 to 5 (roll: 6)
+script.js:5051 Player 6 completed movement to position 5
+script.js:5260 Landed on position 5 (Las Vegas Monorail), type: railroad
+script.js:4035 Cleared preload for position 1
+script.js:6710 Video buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4 (buffering count: 1)
+script.js:3994 Preloaded video 1/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%201.mp4
+script.js:3994 Preloaded video 2/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%202.mp4
+script.js:3994 Preloaded video 4/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights.mp4
+script.js:3994 Preloaded video 3/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20GKnights%203.mp4
+script.js:3994 Preloaded video 5/5 for position 8: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LV%20Golden%20Knights%202.mp4
+script.js:4001 All 5 videos preloaded for position 8
+script.js:3994 Preloaded video 1/1 for position 6: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Offroading%201.mp4
+script.js:4001 All 1 videos preloaded for position 6
+script.js:6732 Video can play: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:6669 Video started playing: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:6705 Updated recently played for position 5: Array(2)
+script.js:6651 Video loaded successfully: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:6741 Video can play through without buffering: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:2547 [MONEY TRACE] Player 6: $4093 -> $4065 @ document.getElementById.onclick
+script.js:2547 [MONEY TRACE] Player 1: $2130 -> $2158 @ document.getElementById.onclick
+script.js:6868 Player 6 paid $28 rent to Player 1 for Las Vegas Monorail
+script.js:7155 endTurn already called for this turn, ignoring
+script.js:6627 Video error for https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4: Event
+script.js:6599 Video failed to load: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4 Error: Video load error - skipping to next
+    at propertyVideo.onerror (script.js:6629:16)
+script.js:6603 Marked video 1/3 as failed, total tried: 1
+script.js:6621 Trying next video at index 1
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 6 Total: 8
+script.js:5018 Moving Player 1 from position 17 to 25 (roll: 8)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 25
+script.js:5260 Landed on position 25 (Las Vegas Little White Wedding Chapel), type: property
+script.js:4035 Cleared preload for position 24
+script.js:4035 Cleared preload for position 23
+script.js:4035 Cleared preload for position 21
+script.js:4035 Cleared preload for position 19
+script.js:2547 [MONEY TRACE] Player 1: $2158 -> $2120 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 2: $2018 -> $2056 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 1 paid $38 rent to Player 2 for Las Vegas Little White Wedding Chapel
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip5.mp4
+script.js:3994 Preloaded video 1/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Imgoingtojail.mp4
+script.js:3994 Preloaded video 4/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailclip6.mp4_1743296163946.mp4
+script.js:3994 Preloaded video 5/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailmoment2%28cropped%29.mp4
+script.js:3994 Preloaded video 6/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/jailmoment3%28cropped%29.mp4
+script.js:3994 Preloaded video 2/6 for position 30: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Jailclip4.mp4
+script.js:4001 All 6 videos preloaded for position 30
+script.js:3994 Preloaded video 3/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues3.mp4
+script.js:3994 Preloaded video 1/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues1.mp4
+script.js:3994 Preloaded video 2/3 for position 33: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/House%20Of%20Blues2.mp4
+script.js:4001 All 3 videos preloaded for position 33
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 4 Total: 5
+script.js:5018 Moving Player 2 from position 1 to 6 (roll: 5)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 6
+script.js:5260 Landed on position 6 (Speed Vegas Off Roading), type: property
+script.js:2547 [MONEY TRACE] Player 2: $2056 -> $2028 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 6: $4065 -> $4093 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 2 paid $28 rent to Player 6 for Speed Vegas Off Roading
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid.mp4
+script.js:3994 Preloaded video 2/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel3.mp4
+script.js:3994 Preloaded video 3/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Brothel4.mp4
+script.js:3994 Preloaded video 3/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Monorail.mp4
+script.js:3994 Preloaded video 5/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/BrothelVid5.mp4
+script.js:3994 Preloaded video 1/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:3994 Preloaded video 4/5 for position 11: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/brothelVideo5.mp4
+script.js:4001 All 5 videos preloaded for position 11
+script.js:3994 Preloaded video 2/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail2.mp4
+script.js:4001 All 3 videos preloaded for position 14
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 5 Total: 6
+script.js:5018 Moving Player 3 from position 14 to 20 (roll: 6)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 20
+script.js:5260 Landed on position 20 (FREE PARKING), type: corner
+script.js:4035 Cleared preload for position 18
+script.js:4035 Cleared preload for position 16
+script.js:4035 Cleared preload for position 14
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 2/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4
+script.js:3994 Preloaded video 1/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4
+script.js:3994 Preloaded video 3/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4
+script.js:4001 All 3 videos preloaded for position 23
+script.js:3994 Preloaded video 1/1 for position 21: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4
+script.js:4001 All 1 videos preloaded for position 21
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 6 6 Total: 12
+script.js:5018 Moving Player 4 from position 36 to 8 (roll: 12)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 8
+script.js:5260 Landed on position 8 (Las Vegas Golden Knights), type: property
+script.js:4035 Cleared preload for position 6
+script.js:2547 [MONEY TRACE] Player 4: $2823 -> $2792 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 3: $1652 -> $1683 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 4 paid $31 rent to Player 3 for Las Vegas Golden Knights
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL2.mp4
+script.js:3994 Preloaded video 3/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Monorail.mp4
+script.js:3994 Preloaded video 2/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail2.mp4
+script.js:3994 Preloaded video 1/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:4001 All 3 videos preloaded for position 14
+script.js:3994 Preloaded video 2/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL3.mp4
+script.js:3994 Preloaded video 3/3 for position 16: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/WNBAHL4.mp4
+script.js:4001 All 3 videos preloaded for position 16
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 6 1 Total: 7
+script.js:5018 Moving Player 5 from position 8 to 15 (roll: 7)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 15
+script.js:5260 Landed on position 15 (Bellagio), type: property
+script.js:4035 Cleared preload for position 14
+script.js:4035 Cleared preload for position 11
+script.js:4035 Cleared preload for position 10
+script.js:4035 Cleared preload for position 9
+script.js:6233 Player 5 played blackjack at Bellagio (simulated)
+script.js:3994 Preloaded video 1/2 for position 18: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%201.mp4
+script.js:3994 Preloaded video 2/2 for position 18: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/kidsquest%202.mp4
+script.js:4001 All 2 videos preloaded for position 18
+script.js:3994 Preloaded video 3/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre3.mp4
+script.js:3994 Preloaded video 2/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre2.mp4
+script.js:3994 Preloaded video 4/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre4.mp4
+script.js:3994 Preloaded video 1/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre1.mp4
+script.js:4001 All 4 videos preloaded for position 19
+script.js:2547 [MONEY TRACE] Player 5: $1033 -> $989 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 6: $4093 -> $4137 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 5 paid $44 rent to Player 6 for Bellagio
+script.js:4875 Starting dice roll for player: Player 6
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 5 3 Total: 8
+script.js:5018 Moving Player 6 from position 5 to 13 (roll: 8)
+script.js:5051 Player 6 completed movement to position 13
+script.js:5260 Landed on position 13 (Venetian), type: property
+script.js:4035 Cleared preload for position 8
+script.js:3994 Preloaded video 3/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Monorail.mp4
+script.js:3994 Preloaded video 2/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4
+script.js:3994 Preloaded video 1/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail1.mp4
+script.js:3994 Preloaded video 2/3 for position 14: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Monorail2.mp4
+script.js:4001 All 3 videos preloaded for position 14
+script.js:3994 Preloaded video 1/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4
+ [BACCARAT DEBUG] ===== INITIALIZING BACCARAT MINIGAME =====
+ [BACCARAT DEBUG] Initial balance received: 4137
+ [BACCARAT DEBUG] Balance callback received: (newBalance) => {
+        // console.log(`[CASINO DEBUG] Balance callback called: ${currentPlayer.money} -> ${newBalance}`);
+        if (!Number.isFinite(newBalance)) {
+          console.warn('[CASINO DEBUG] Ignoring non-finite balance from minigame:', newBalance);
+          return;
+        }
+        // In fake games, always update the human player's balance, not the current player
+        // because turns rotate and current player might be AI
+        const playerToUpdate = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
+        if (playerToUpdate) {
+          const before = playerToUpdate.money;
+          playerToUpdate.money = Math.max(0, Math.round(newBalance * 100) / 100); // Round to 2 decimal places
+          // Persistent trace so balance bugs can be diagnosed after the fact:
+          // dump with JSON.stringify(window.__casinoSyncLog) in the console
+          (window.__casinoSyncLog = window.__casinoSyncLog || []).push({
+            t: Date.now(), game: gameType, player: playerToUpdate.name,
+            iframeBalance: newBalance, moneyBefore: before, moneyAfter: playerToUpdate.money
+          });
+          syncMultiplayerMoney();
+          console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${before} -> $${playerToUpdate.money}`);
+          updatePlayerMoney();
+          updatePlayersList();
+        }
+        // Don't check game end here - wait until casino closes (handled in closeCasinoBtn)
+        // This prevents premature bankruptcy when player bets entire balance before game resolves
+      }
+ [BACCARAT DEBUG] Set state.bankroll to: 4137
+ [BACCARAT DEBUG] Cleared beadplate on initialization
+ [BACCARAT DEBUG] Exposed balance variables: 4137 4137
+ [BACCARAT DEBUG] Baccarat minigame initialized successfully
+script.js:3994 Preloaded video 3/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4
+script.js:4001 All 3 videos preloaded for position 24
+ [BACCARAT DEBUG] ===== SYNC BALANCE TO PARENT =====
+ [BACCARAT DEBUG] Current state.bankroll: 3137
+ [BACCARAT DEBUG] Updated exposed balance variables
+ [BACCARAT DEBUG] Calling balanceCallback with: 3137
+script.js:2547 [MONEY TRACE] Player 6: $4137 -> $3137 @ balanceCallback <- syncBalanceToParent <- place
+script.js:6121 [CASINO SYNC] iframe balance $3137 -> Player 6 money $4137 -> $3137
+ [BACCARAT DEBUG] Sending postMessage BALANCE_UPDATE
+ [BACCARAT DEBUG] ===== SYNC BALANCE TO PARENT =====
+ [BACCARAT DEBUG] Current state.bankroll: 4137
+ [BACCARAT DEBUG] Updated exposed balance variables
+ [BACCARAT DEBUG] Calling balanceCallback with: 4137
+script.js:2547 [MONEY TRACE] Player 6: $3137 -> $4137 @ balanceCallback <- syncBalanceToParent <- persist
+script.js:6121 [CASINO SYNC] iframe balance $4137 -> Player 6 money $3137 -> $4137
+ [BACCARAT DEBUG] Sending postMessage BALANCE_UPDATE
+ [BACCARAT DEBUG] ===== SYNC BALANCE TO PARENT =====
+ [BACCARAT DEBUG] Current state.bankroll: 4137
+ [BACCARAT DEBUG] Updated exposed balance variables
+ [BACCARAT DEBUG] Calling balanceCallback with: 4137
+script.js:6121 [CASINO SYNC] iframe balance $4137 -> Player 6 money $4137 -> $4137
+ [BACCARAT DEBUG] Sending postMessage BALANCE_UPDATE
+script.js:6193 [CASINO DEBUG] Synced balance from casino: $4137 to Player 6 ($4137 -> $4137)
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:2547 [MONEY TRACE] Player 6: $4137 -> $4099 @ document.getElementById.onclick
+script.js:2547 [MONEY TRACE] Player 1: $2120 -> $2158 @ document.getElementById.onclick
+script.js:6868 Player 6 paid $38 rent to Player 1 for Venetian
+script.js:7155 endTurn already called for this turn, ignoring
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 2 Total: 3
+script.js:5018 Moving Player 1 from position 25 to 28 (roll: 3)
+2script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 28
+script.js:5260 Landed on position 28 (Water Works), type: utility
+script.js:4035 Cleared preload for position 27
+script.js:4035 Cleared preload for position 24
+script.js:4035 Cleared preload for position 23
+script.js:2547 [MONEY TRACE] Player 1: $2158 -> $2138 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 4: $2792 -> $2812 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5412 Player 1 paid $20 rent to Player 4 for Water Works
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%201.mp4
+script.js:3994 Preloaded video 5/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%205.mp4
+script.js:3994 Preloaded video 4/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%204.mp4
+script.js:3994 Preloaded video 3/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%203.mp4
+script.js:3994 Preloaded video 2/5 for position 34: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%202.mp4
+script.js:4001 All 5 videos preloaded for position 34
+script.js:3994 Preloaded video 1/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas1.mp4
+script.js:3994 Preloaded video 3/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas3.mp4
+script.js:3994 Preloaded video 2/3 for position 35: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas2.mp4
+script.js:4001 All 3 videos preloaded for position 35
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 5 1 Total: 6
+script.js:5018 Moving Player 2 from position 6 to 12 (roll: 6)
+2script.js:3177 No animation data for player 1
+script.js:5051 Player 2 completed movement to position 12
+script.js:5260 Landed on position 12 (Electric Company), type: utility
+script.js:2547 [MONEY TRACE] Player 2: $2028 -> $2008 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 1: $2138 -> $2158 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5412 Player 2 paid $20 rent to Player 1 for Electric Company
+script.js:7216 Next player is AI: Player 3, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4
+script.js:3994 Preloaded video 2/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4
+script.js:3994 Preloaded video 1/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4
+script.js:4001 All 3 videos preloaded for position 23
+script.js:3994 Preloaded video 2/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4
+script.js:3994 Preloaded video 3/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4
+script.js:3994 Preloaded video 1/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4
+script.js:4001 All 3 videos preloaded for position 24
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 3 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 3
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 1 4 Total: 5
+script.js:5018 Moving Player 3 from position 20 to 25 (roll: 5)
+script.js:3177 No animation data for player 2
+script.js:1077 Could not play Football sound: AbortError: The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22
+(anonymous) @ script.js:1077
+script.js:5051 Player 3 completed movement to position 25
+script.js:5260 Landed on position 25 (Las Vegas Little White Wedding Chapel), type: property
+script.js:4035 Cleared preload for position 24
+script.js:4035 Cleared preload for position 23
+script.js:4035 Cleared preload for position 21
+script.js:4035 Cleared preload for position 19
+script.js:2547 [MONEY TRACE] Player 3: $1683 -> $1645 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- animate
+script.js:2547 [MONEY TRACE] Player 2: $2008 -> $2046 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- animate
+script.js:5349 Player 3 paid $38 rent to Player 2 for Las Vegas Little White Wedding Chapel
+script.js:7216 Next player is AI: Player 4, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 3/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan3.mp4
+script.js:3994 Preloaded video 1/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan1.mp4
+script.js:3994 Preloaded video 2/3 for position 36: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan2.mp4
+script.js:4001 All 3 videos preloaded for position 36
+script.js:3994 Preloaded video 1/1 for position 27: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Sphere%201.mp4
+script.js:4001 All 1 videos preloaded for position 27
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 4 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 4
+script.js:5074 Stale fallback timeout detected, ignoring
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 2 Total: 6
+script.js:5018 Moving Player 4 from position 8 to 14 (roll: 6)
+2script.js:3177 No animation data for player 3
+script.js:5051 Player 4 completed movement to position 14
+script.js:5260 Landed on position 14 (Las Vegas Monorail), type: railroad
+script.js:2547 [MONEY TRACE] Player 4: $2812 -> $2784 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:2547 [MONEY TRACE] Player 3: $1645 -> $1673 @ handleLanding <- https://current-metropoly-game.vercel.app/script.js:5063:13 <- https://current-metropoly-game.vercel.app/script.js:3567:23
+script.js:5349 Player 4 paid $28 rent to Player 3 for Las Vegas Monorail
+script.js:7216 Next player is AI: Player 5, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 1/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre1.mp4
+script.js:3994 Preloaded video 3/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre3.mp4
+script.js:3994 Preloaded video 1/1 for position 21: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HardRock%20MagicMike.mp4
+script.js:4001 All 1 videos preloaded for position 21
+script.js:3994 Preloaded video 2/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre2.mp4
+script.js:3994 Preloaded video 4/4 for position 19: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Resorts%20World%20Theatre4.mp4
+script.js:4001 All 4 videos preloaded for position 19
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 5 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 5
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 4 Total: 6
+script.js:5018 Moving Player 5 from position 15 to 21 (roll: 6)
+2script.js:3177 No animation data for player 4
+script.js:5051 Player 5 completed movement to position 21
+script.js:5260 Landed on position 21 (Hard Rock Hotel), type: property
+script.js:4035 Cleared preload for position 19
+script.js:4035 Cleared preload for position 18
+script.js:4035 Cleared preload for position 16
+script.js:6233 Player 5 played roulette at Hard Rock Hotel (simulated)
+script.js:3994 Preloaded video 1/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%201.mp4
+script.js:3994 Preloaded video 3/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%204.mp4
+script.js:3994 Preloaded video 2/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/YTDown.com_Shorts_CRAZY-carnival-ride-fun-exciting-statefa_Media_H-IcVGpmpwE_001_1080p.mp4
+script.js:3994 Preloaded video 2/3 for position 23: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Shriners%203.mp4
+script.js:4001 All 3 videos preloaded for position 23
+script.js:3994 Preloaded video 1/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/KHAOS%20KMG%20Afterburner%20POV%20Clark%20county%20fair_35_45.mp4
+script.js:3994 Preloaded video 3/3 for position 24: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/CountyFair%201.mp4
+script.js:4001 All 3 videos preloaded for position 24
+script.js:2547 [MONEY TRACE] Player 5: $989 -> $955 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 2: $2046 -> $2080 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 5 paid $34 rent to Player 2 for Hard Rock Hotel
+script.js:4875 Starting dice roll for player: Player 6
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 3 4 Total: 7
+script.js:5018 Moving Player 6 from position 13 to 20 (roll: 7)
+script.js:5051 Player 6 completed movement to position 20
+script.js:5260 Landed on position 20 (FREE PARKING), type: corner
+script.js:4035 Cleared preload for position 14
+script.js:7216 Next player is AI: Player 1, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:3994 Preloaded video 2/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel2.mp4
+script.js:3994 Preloaded video 3/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Little%20White%20Wedding%20Chapel%201.mp4
+script.js:3994 Preloaded video 1/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Las%20Vegas%20Little%20White%20Wedding%20Chapel1.mp4
+script.js:3994 Preloaded video 4/4 for position 25: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Little%20White%20Wedding%20Chapel%202.mp4
+script.js:4001 All 4 videos preloaded for position 25
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 1 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 1
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 2 5 Total: 7
+script.js:5018 Moving Player 1 from position 28 to 35 (roll: 7)
+script.js:3177 No animation data for player 0
+script.js:3177 No animation data for player 0
+script.js:5051 Player 1 completed movement to position 35
+script.js:5260 Landed on position 35 (Wynn Las Vegas), type: property
+script.js:4035 Cleared preload for position 34
+script.js:4035 Cleared preload for position 33
+script.js:4035 Cleared preload for position 30
+script.js:4035 Cleared preload for position 29
+script.js:6233 Player 1 played craps at Wynn Las Vegas (simulated)
+script.js:3994 Preloaded video 5/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%205.mp4
+script.js:3994 Preloaded video 1/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaidersVid.mp4
+script.js:3994 Preloaded video 2/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%202.mp4
+script.js:3994 Preloaded video 3/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%203.mp4
+script.js:3994 Preloaded video 4/5 for position 1: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/LVRaiders%204.mp4
+script.js:4001 All 5 videos preloaded for position 1
+script.js:3994 Preloaded video 1/1 for position 39: https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4
+script.js:4001 All 1 videos preloaded for position 39
+script.js:2547 [MONEY TRACE] Player 1: $2158 -> $2120 @ https://current-metropoly-game.vercel.app/script.js:5336:26 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:2547 [MONEY TRACE] Player 5: $955 -> $993 @ https://current-metropoly-game.vercel.app/script.js:5337:25 <- https://current-metropoly-game.vercel.app/script.js:6236:19
+script.js:5338 Player 1 paid $38 rent to Player 5 for Wynn Las Vegas
+script.js:7216 Next player is AI: Player 2, will roll in 2 seconds
+script.js:7217 [AI ROLL DEBUG] isRolling: false, turnCompleting: false, aiRollScheduled: false
+script.js:7228 [AI ROLL DEBUG] Timeout check - is AI: true, turnCompleting: false, isRolling: false
+script.js:7236 AI Player 2 attempting to roll - diceLoaded: true, isRolling: false, physicsWorld: true, diceBody1: true, diceBody2: true
+script.js:7237 [AI ROLL DEBUG] About to call roll3DDice for AI
+script.js:4875 Starting dice roll for player: Player 2
+script.js:4976 Dice settled, processing results
+script.js:5001 Dice results: 4 5 Total: 9
+script.js:5018 Moving Player 2 from position 12 to 21 (roll: 9)
+script.js:3177 No animation data for player 1
