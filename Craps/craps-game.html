@@ -1079,6 +1079,12 @@ function roll3DDicePhysics(onComplete) {
         });
         
         function placeBet(areaId, amount) {
+            // No betting while dice are rolling - a mid-roll bet would corrupt
+            // the settlement snapshot/audit for the roll in progress
+            if (isRolling) {
+                addLogEntry('Wait for the dice to finish rolling before betting.', 'info');
+                return;
+            }
             // Log what we're about to bet for debugging
             console.log(`Placing bet: areaId=${areaId}, amount=${amount}, selectedChip=${selectedChip}`);
 
@@ -1288,17 +1294,27 @@ function roll3DDicePhysics(onComplete) {
             delete bets[betId + '_lastChip'];
         }
 
+        // ---- Settlement audit state ----
+        // Every bet resolution during processRoll is recorded in rollLedger so the
+        // final balance can be verified before it is synced to the parent game.
+        let rollLedger = [];        // {betId, kind:'win'|'loss'|'push', stake, returned}
+        let rollBalanceBefore = 0;  // balance snapshot at the start of processRoll
+        let rollBetsBefore = null;  // {betId: stake} snapshot at the start of processRoll
+
         function payBet(betId, odds, logMessage) {
             const amount = bets[betId];
             if (!amount) return 0;
             addLogEntry(logMessage, 'win');
             clearBet(betId);
-            return amount + amount * odds;
+            const returned = amount + amount * odds;
+            rollLedger.push({ betId, kind: 'win', stake: amount, returned });
+            return returned;
         }
 
         function loseBet(betId, logMessage) {
             if (!bets[betId]) return;
             addLogEntry(logMessage, 'loss');
+            rollLedger.push({ betId, kind: 'loss', stake: bets[betId], returned: 0 });
             clearBet(betId);
         }
 
@@ -1307,7 +1323,55 @@ function roll3DDicePhysics(onComplete) {
             if (!amount) return 0;
             addLogEntry(logMessage, 'info');
             clearBet(betId);
+            rollLedger.push({ betId, kind: 'push', stake: amount, returned: amount });
             return amount;
+        }
+
+        // Authoritatively apply a roll's winnings after auditing them.
+        // Verifies: (1) the winnings accumulator matches the resolution ledger,
+        // (2) no bet vanished without being settled (silently eaten stakes are
+        // refunded), (3) the balance equals balanceBefore + audited returns.
+        // Runs BEFORE syncBalanceToParent so the parent only ever sees verified money.
+        function applyAuditedWinnings(winnings) {
+            const ledgerTotal = rollLedger.reduce((s, e) => s + (e.returned || 0), 0);
+            let refund = 0;
+            const notes = [];
+
+            if (rollBetsBefore) {
+                Object.keys(rollBetsBefore).forEach(id => {
+                    if (bets[id] === undefined && !rollLedger.some(e => e.betId === id)) {
+                        refund += rollBetsBefore[id];
+                        notes.push(`${formatBetName(id)} bet vanished without settlement`);
+                    }
+                });
+            }
+
+            if (Math.abs(winnings - ledgerTotal) > 0.005) {
+                notes.push(`winnings mismatch: roll total $${winnings} vs ledger $${ledgerTotal}`);
+            }
+
+            const expected = rollBalanceBefore + ledgerTotal + refund;
+            // Balance must not have been mutated by anything other than this settlement
+            const drift = balance - rollBalanceBefore;
+            if (Math.abs(drift) > 0.005) {
+                notes.push(`balance changed mid-roll ${drift >= 0 ? '+' : ''}$${drift.toFixed(2)}`);
+            }
+
+            // Sanity: if any bet won, the player must come out ahead of the
+            // pre-roll balance minus the stakes that were already deducted.
+            const wonTotal = rollLedger.filter(e => e.kind === 'win').reduce((s, e) => s + e.returned, 0);
+            if (wonTotal > 0 && expected <= rollBalanceBefore - 0.01) {
+                notes.push('winning bets produced no payout - corrected');
+            }
+
+            if (notes.length) {
+                console.warn('[CRAPS AUDIT]', notes.join('; '), { ledger: rollLedger.slice(), betsBefore: rollBetsBefore });
+                addLogEntry(`Settlement audit: ${notes.join('; ')}. Balance verified at $${Math.round(expected).toLocaleString()}.`, 'info');
+            }
+
+            balance = Math.max(0, Math.round(expected * 100) / 100);
+            rollLedger = [];
+            rollBetsBefore = null;
         }
 
         function resolveOneRollBets(die1, die2) {
@@ -1457,6 +1521,12 @@ function roll3DDicePhysics(onComplete) {
             let message = '';
             let roundOver = false;
 
+            // Snapshot balance & bets so the settlement can be audited before crediting
+            rollLedger = [];
+            rollBalanceBefore = balance;
+            rollBetsBefore = {};
+            Object.keys(bets).forEach(k => { if (!k.includes('_lastChip')) rollBetsBefore[k] = bets[k]; });
+
             winnings += resolveOneRollBets(die1, die2);
 
             if (!isPointPhase) {
@@ -1492,8 +1562,8 @@ function roll3DDicePhysics(onComplete) {
                     addLogEntry(`🎯 POINT ESTABLISHED: ${point}`, 'point');
                     addLogEntry(`Hit ${point} before a 7 to win Pass Line. A 7 is seven-out and Pass Line loses.`, 'info');
                     rollBtn.textContent = 'Roll Again';
+                    applyAuditedWinnings(winnings);
                     if (winnings > 0) {
-                        balance += winnings;
                         addLogEntry(`💰 Paid $${winnings.toLocaleString()} this roll. Balance: $${balance.toLocaleString()}`, 'win');
                     }
                     updateBalance();
@@ -1545,19 +1615,17 @@ function roll3DDicePhysics(onComplete) {
                     addLogEntry(`🎲 ${die1}+${die2}=${total} does not hit the point (${point}) or 7. Pass Line is still live.`, 'info');
                     renderTableChips();
                     diceResultEl.textContent += ` - ${message}`;
+                    applyAuditedWinnings(winnings);
                     if (winnings > 0) {
-                        balance += winnings;
                         addLogEntry(`💰 Paid $${winnings.toLocaleString()} this roll. Balance: $${Math.round(balance).toLocaleString()}`, 'win');
-                        updateBalance();
                     }
+                    updateBalance();
                     return;
                 }
             }
 
-            // Add winnings to balance
-            if (winnings > 0) {
-                balance += winnings;
-            }
+            // Add winnings to balance (audited against the resolution ledger first)
+            applyAuditedWinnings(winnings);
 
             // Don't wipe bets here — Place bets, Big 6 & 8, and Come bets are
             // standing bets that stay working across rounds until they hit or

@@ -326,6 +326,25 @@ function settle(outcome, playerBet, bankerBet, tieBet){
   if(outcome==="banker") return Math.floor(bankerBet*1.95);
   return playerBet+bankerBet+tieBet*10; // Return original bets + 9:1 on tie (tieBet + tieBet*9 = tieBet*10)
 }
+// Independent re-derivation of baccarat returns used to audit every settlement.
+// Returns { returnAmount, keptStake, winningBet } - returnAmount includes
+// returned stakes, keptStake is the winning bet that stays on the felt.
+function auditBaccaratSettlement(outcome, playerBet, bankerBet, tieBet){
+  let returnAmount = 0, keptStake = 0, winningBet = 0;
+  if(outcome==="player"){
+    returnAmount = playerBet*2;               // stake back + even money
+    keptStake = playerBet;                    // winning bet stands for next round
+    winningBet = playerBet;
+  } else if(outcome==="banker"){
+    returnAmount = Math.floor(bankerBet*1.95); // 0.95:1 after 5% commission
+    keptStake = bankerBet;
+    winningBet = bankerBet;
+  } else { // tie - all stakes returned, tie pays 9:1
+    returnAmount = playerBet+bankerBet+tieBet*10;
+    winningBet = tieBet;
+  }
+  return { returnAmount, keptStake, winningBet };
+}
 function money(n){ return "$"+Math.round(n).toLocaleString(); }
 function chipForAmount(amount){ return [...CHIP_VALUES].reverse().find(v=>amount>=v)??5; }
 function addLog(message, type="normal"){
@@ -338,6 +357,7 @@ const state = {
   playerHand:[], bankerHand:[], outcome:null,
   road:[],
   gameLogs:[],
+  dealStartBankroll: null, // bankroll snapshot when the round was dealt (all felt bets already deducted)
 };
 
 function load(){
@@ -416,6 +436,7 @@ function startDeal(){
   if(state.phase!=="betting") return;
   const playerBet=totalByKind("player"), bankerBet=totalByKind("banker"), tieBet=totalByKind("tie");
   if(playerBet+bankerBet+tieBet===0){ addLog("Put a wager on the felt first."); render(); return; }
+  state.dealStartBankroll = state.bankroll;
   state.phase="dealing"; state.playerHand=[]; state.bankerHand=[]; state.outcome=null;
   dealStep=0; player=[]; banker=[]; deck=state.shoe.slice();
   addLog("Round started - drawing your cards");
@@ -501,9 +522,32 @@ function dealNextCard(){
       const playerBet=totalByKind("player"), bankerBet=totalByKind("banker"), tieBet=totalByKind("tie");
       const payout=settle(outcome, playerBet, bankerBet, tieBet);
       const originalBet = playerBet + bankerBet + tieBet;
-      const netWinnings = payout - originalBet;
       p=handTotal(player); b=handTotal(banker);
-      state.bankroll+=payout;
+
+      // ---- Settlement audit: independently verify the result & payout before crediting ----
+      const audit = auditBaccaratSettlement(outcome, playerBet, bankerBet, tieBet);
+      const auditNotes = [];
+      // Bankroll should not have moved while cards were being dealt
+      const baseBankroll = (state.dealStartBankroll != null && Math.abs(state.bankroll - state.dealStartBankroll) < 0.01)
+        ? state.dealStartBankroll
+        : state.bankroll;
+      if(state.dealStartBankroll != null && Math.abs(state.bankroll - state.dealStartBankroll) >= 0.01){
+        auditNotes.push(`bankroll drifted during deal ($${state.dealStartBankroll} -> $${state.bankroll})`);
+      }
+      if(Math.abs(audit.returnAmount - payout) > 0.01){
+        auditNotes.push(`payout mismatch: settle()=$${payout} audit=$${audit.returnAmount}`);
+      }
+      const expectedBankroll = round(baseBankroll + audit.returnAmount - audit.keptStake);
+      if(audit.winningBet > 0 && expectedBankroll <= baseBankroll - 0.01){
+        auditNotes.push(`winning ${outcome} bet of $${audit.winningBet} produced no profit`);
+      }
+      if(auditNotes.length){
+        console.warn('[BACCARAT AUDIT]', auditNotes.join('; '), {outcome, playerBet, bankerBet, tieBet, baseBankroll, expectedBankroll});
+        addLog(`Settlement audit correction: ${auditNotes.join('; ')}`, "info");
+      }
+      const netWinnings = audit.returnAmount - originalBet;
+      // Authoritative balance: audited return minus the stake that stays on the felt
+      state.bankroll = Math.max(0, expectedBankroll);
       state.road=[...state.road, outcome].slice(-48);
       persist();
       state.phase="result"; state.outcome=outcome; state.shoe=deck;
@@ -511,13 +555,11 @@ function dealNextCard(){
       // Clear bets if they lost, keep them if they won (baccarat rules)
       if(outcome==="player" && playerBet>0){
         const keptBet = state.bets["player-4"];
-        state.bets = {"player-4": keptBet};
-        state.bankroll -= keptBet; // Re-stake the standing bet (its stake was already returned in the payout)
+        state.bets = {"player-4": keptBet}; // stake already re-deducted via audit.keptStake
         addLog(`PLAYER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "player-win");
       } else if(outcome==="banker" && bankerBet>0){
         const keptBet = state.bets["banker-4"];
-        state.bets = {"banker-4": keptBet};
-        state.bankroll -= keptBet; // Re-stake the standing bet
+        state.bets = {"banker-4": keptBet}; // stake already re-deducted via audit.keptStake
         addLog(`BANKER WINS! You: ${p}, Banker: ${b}. Won: $${netWinnings.toLocaleString()}`, "banker-win");
       } else if(outcome==="tie" && tieBet>0){
         state.bets={};
