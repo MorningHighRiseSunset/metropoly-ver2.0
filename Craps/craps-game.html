@@ -555,7 +555,8 @@
         
         <div class="info-panel">
             <div class="balance-display">Balance: $<span id="balance">1000</span></div>
-            <div class="bet-display">Total Bet: $<span id="totalBet">0</span></div>
+            <div class="bet-display">On Table: $<span id="totalBet">0</span></div>
+            <div class="bet-display">Total: $<span id="totalMoney">1000</span></div>
             <div class="point-indicator" id="pointIndicator"></div>
             <div class="dice-result" id="diceResult"></div>
             <div class="controls">
@@ -1037,6 +1038,7 @@ function roll3DDicePhysics(onComplete) {
         const gameContainer = document.getElementById('gameContainer');
         const balanceEl = document.getElementById('balance');
         const totalBetEl = document.getElementById('totalBet');
+        const totalMoneyEl = document.getElementById('totalMoney');
         const pointIndicatorEl = document.getElementById('pointIndicator');
         const diceResultEl = document.getElementById('diceResult');
         const rollBtn = document.getElementById('rollBtn');
@@ -1203,6 +1205,7 @@ function roll3DDicePhysics(onComplete) {
             syncBalanceToParent();
             const totalBet = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((sum, k) => sum + bets[k], 0);
             totalBetEl.textContent = totalBet.toLocaleString();
+            if (totalMoneyEl) totalMoneyEl.textContent = Math.round(balance + totalBet).toLocaleString();
             
             // Update point indicator
             if (isPointPhase && point) {
@@ -1262,6 +1265,8 @@ function roll3DDicePhysics(onComplete) {
         function syncBalanceToParent() {
             window.__casinoBalance = balance;
             window.playerBalance = balance;
+            const wagered = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+            console.log(`[CRAPS] SYNC balance $${Math.round(balance)} + wagered $${wagered} = total $${Math.round(balance + wagered)}`);
             if (window.balanceCallback) {
                 window.balanceCallback(balance);
             }
@@ -1394,6 +1399,7 @@ function roll3DDicePhysics(onComplete) {
                 addLogEntry(`Settlement audit: ${notes.join('; ')}. Balance verified at $${Math.round(expected).toLocaleString()}.`, 'info');
             }
 
+            console.log(`[CRAPS] AUDIT pre-roll $${Math.round(rollBalanceBefore)} + ledger returns $${ledgerTotal} + vanished-bet refund $${refund} = expected $${Math.round(expected)} | balance was $${Math.round(balance)} | drift $${drift.toFixed(2)}`);
             balance = Math.max(0, Math.round(expected * 100) / 100);
             rollLedger = [];
             rollBetsBefore = null;

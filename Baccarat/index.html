@@ -673,7 +673,7 @@ function render(){
   window.__casinoBalance = state.bankroll;
   window.playerBalance = state.bankroll;
   const wagered=Object.values(state.bets).reduce((s,n)=>s+(n??0),0);
-  document.getElementById("wagered").textContent=`On felt ${money(wagered)}`;
+  document.getElementById("wagered").textContent=`On felt ${money(wagered)} · Total ${money(state.bankroll + wagered)}`;
   const dealBtn=document.getElementById("deal");
   const locked=state.phase!=="betting" && state.phase!=="dealing" && state.phase!=="result";
   dealBtn.disabled=locked;

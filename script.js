@@ -7230,7 +7230,7 @@ function endTurn() {
 
   // If next player is AI, auto-roll
   if (nextPlayer && nextPlayer.isAI) {
-    console.log(`Next player is AI: ${nextPlayer.name}, will roll in 2 seconds`);
+    console.log(`Next player: ${nextPlayer.name} (AI), will roll in 2 seconds`);
     console.log(`[AI ROLL DEBUG] isRolling: ${isRolling}, turnCompleting: ${window.turnCompleting}, aiRollScheduled: ${window.aiRollScheduled}`);
 
     // Set flag to prevent multiple AI rolls
@@ -7250,7 +7250,7 @@ function endTurn() {
         return;
       }
 
-      console.log(`AI ${nextPlayer.name} attempting to roll - diceLoaded: ${diceLoaded}, isRolling: ${isRolling}, physicsWorld: ${!!physicsWorld}, diceBody1: ${!!diceBody1}, diceBody2: ${!!diceBody2}`);
+      console.log(`${nextPlayer.name} (AI) attempting to roll - diceLoaded: ${diceLoaded}, isRolling: ${isRolling}, physicsWorld: ${!!physicsWorld}, diceBody1: ${!!diceBody1}, diceBody2: ${!!diceBody2}`);
       console.log(`[AI ROLL DEBUG] About to call roll3DDice for AI`);
       if (diceLoaded && !isRolling && physicsWorld && diceBody1 && diceBody2) {
         window.aiRollScheduled = false;
@@ -7266,7 +7266,7 @@ function endTurn() {
             return;
           }
 
-          console.log(`AI ${nextPlayer.name} retry - diceLoaded: ${diceLoaded}, isRolling: ${isRolling}`);
+          console.log(`${nextPlayer.name} (AI) retry - diceLoaded: ${diceLoaded}, isRolling: ${isRolling}`);
           if (diceLoaded && !isRolling && physicsWorld && diceBody1 && diceBody2) {
             window.aiRollScheduled = false;
             roll3DDice();
