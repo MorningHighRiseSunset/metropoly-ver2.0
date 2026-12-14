@@ -578,7 +578,14 @@ function handlePlayerAction(data) {
 
 function handleOpponentMoneySync(data) {
   if (!Array.isArray(data.monies)) return;
+  // Each client is authoritative for its own balance - never let a remote
+  // MONEY_SYNC overwrite our own index with a stale copy (this was reverting
+  // casino winnings/bet deductions mid-game).
+  const myIdx = Number.isFinite(gameState.myPlayerIndex)
+    ? gameState.myPlayerIndex
+    : (gameState.isHost ? 0 : 1);
   data.monies.forEach((m, i) => {
+    if (i === myIdx) return;
     if (gameState.players[i] && Number.isFinite(m)) {
       gameState.players[i].money = m;
     }
