@@ -661,6 +661,10 @@
 
             // Store callback for balance sync
             window.balanceCallback = balanceCallback;
+
+            const wagered = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+            console.log(`[CRAPS] ===== MINIGAME INITIALIZED =====`);
+            console.log(`[CRAPS] Starting balance: $${Math.round(balance)} | total wagered on table: $${wagered}`);
         };
 
         // Detect if running in iframe
@@ -1116,6 +1120,9 @@ function roll3DDicePhysics(onComplete) {
             bets[areaId] += amount;
             balance -= amount;
 
+            const totalWagered = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+            console.log(`[CRAPS] BET $${amount} on ${formatBetName(areaId)} -> balance $${Math.round(balance)} | total wagered $${totalWagered}`);
+
             // Store the actual chip denomination used (selectedChip), not the total amount
             bets[areaId + '_lastChip'] = selectedChip;
 
@@ -1533,11 +1540,19 @@ function roll3DDicePhysics(onComplete) {
             return paid;
         }
 
+        function logCrapsSettlement(die1, die2, total, winnings, note) {
+            const wageredNow = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+            console.log(`[CRAPS] SETTLED ${die1}+${die2}=${total} | paid $${winnings} | balance $${Math.round(balance)} | wagered remaining $${wageredNow}${note ? ' | ' + note : ''}`);
+        }
+
         function processRoll(die1, die2) {
             const total = die1 + die2;
             let winnings = 0;
             let message = '';
             let roundOver = false;
+
+            const wageredBefore = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+            console.log(`[CRAPS] ROLL ${die1}+${die2}=${total} | balance before: $${Math.round(balance)} | wagered: $${wageredBefore} | point phase: ${isPointPhase}${point ? ' (point ' + point + ')' : ''}`);
 
             // Snapshot balance & bets so the settlement can be audited before crediting
             rollLedger = [];
@@ -1585,6 +1600,7 @@ function roll3DDicePhysics(onComplete) {
                         addLogEntry(`💰 Paid $${winnings.toLocaleString()} this roll. Balance: $${balance.toLocaleString()}`, 'win');
                     }
                     updateBalance();
+                    logCrapsSettlement(die1, die2, total, winnings, `point established: ${point}`);
                     renderTableChips();
                     diceResultEl.textContent += ` - ${message}`;
                     return;
@@ -1638,6 +1654,7 @@ function roll3DDicePhysics(onComplete) {
                         addLogEntry(`💰 Paid $${winnings.toLocaleString()} this roll. Balance: $${Math.round(balance).toLocaleString()}`, 'win');
                     }
                     updateBalance();
+                    logCrapsSettlement(die1, die2, total, winnings, `point still ${point}`);
                     return;
                 }
             }
@@ -1651,6 +1668,7 @@ function roll3DDicePhysics(onComplete) {
             // are already resolved every roll by resolveOneRollBets.
 
             updateBalance();
+            logCrapsSettlement(die1, die2, total, winnings, message || 'round resolved');
             syncBalanceToParent(); // Sync final balance at end of round
             renderTableChips();
 
@@ -1668,7 +1686,9 @@ function roll3DDicePhysics(onComplete) {
             if (isRolling) return;
 
             Object.keys(bets).filter(k => !k.includes('_lastChip')).forEach(k => { balance += bets[k]; });
+            const refunded = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
             bets = {};
+            console.log(`[CRAPS] BETS CLEARED — refunded $${refunded} | balance $${Math.round(balance)}`);
 
             // Reset point phase if bets are cleared
             isPointPhase = false;

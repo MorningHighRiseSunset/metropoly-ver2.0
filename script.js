@@ -6067,6 +6067,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   };
   
   const gamePath = gamePaths[gameType] || gamePaths['blackjack'];
+  const gameLabel = gameType.charAt(0).toUpperCase() + gameType.slice(1);
   // console.log(`[CASINO DEBUG] Game path: ${gamePath}`);
   
   casinoOverlay.innerHTML = `
@@ -6119,6 +6120,9 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
           });
           syncMultiplayerMoney();
           console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${before} -> $${playerToUpdate.money}`);
+          if (before !== playerToUpdate.money) {
+            addAIMove(playerToUpdate.name, `${gameLabel} balance → $${Math.round(playerToUpdate.money)}`);
+          }
           updatePlayerMoney();
           updatePlayersList();
         }
@@ -6130,6 +6134,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       // In fake games, use the human player's balance instead of current player's balance
       const playerForBalance = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
       const initialBalance = playerForBalance ? playerForBalance.money : currentPlayer.money;
+      addAIMove(playerForBalance ? playerForBalance.name : currentPlayer.name, `played ${gameLabel} — started with $${Math.round(initialBalance)}`);
 
       // console.log(`[CASINO DEBUG] Attempting to initialize ${gameType} minigame with balance: ${initialBalance}`);
       let initCalled = false;
@@ -6195,6 +6200,11 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       }
     } else {
       console.log(`[CASINO DEBUG] __casinoBalance not available, balance already synced via callback`);
+    }
+
+    const closingPlayer = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
+    if (closingPlayer) {
+      addAIMove(closingPlayer.name, `finished ${gameLabel} — balance $${Math.round(closingPlayer.money)}`);
     }
 
     document.body.removeChild(casinoOverlay);
