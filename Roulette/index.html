@@ -819,24 +819,28 @@
       totalBetEl.textContent = '$' + total;
       rebetBtn.disabled = Object.keys(lastBets).length === 0;
 
-      // Update exposed balance for main game to read (but don't sync yet)
-      window.__casinoBalance = balance;
-      window.playerBalance = balance;
+      // Update exposed balance for main game to read - sync TOTAL money
+      // (cash + bets on the table) so closing refunds felt bets
+      const feltTotal = Object.values(bets).reduce((a, b) => a + b, 0);
+      window.__casinoBalance = balance + feltTotal;
+      window.playerBalance = balance + feltTotal;
       console.log('[ROULETTE DEBUG] Updated exposed balance variables');
     }
 
     // Sync balance to main game (call this only when game round ends)
     function syncBalanceToParent() {
+      const feltTotal = Object.values(bets).reduce((a, b) => a + b, 0);
+      const total = balance + feltTotal;
       console.log('[ROULETTE DEBUG] ===== SYNC BALANCE TO PARENT =====');
-      console.log('[ROULETTE DEBUG] Syncing balance:', balance);
+      console.log('[ROULETTE DEBUG] Syncing balance:', balance, '| wagered:', feltTotal, '| total:', total);
 
       if (typeof window.balanceCallback === 'function') {
-        console.log('[ROULETTE DEBUG] Calling balanceCallback with:', balance);
-        window.balanceCallback(balance);
+        console.log('[ROULETTE DEBUG] Calling balanceCallback with:', total);
+        window.balanceCallback(total);
       } else if (typeof updateMainGameBalance === 'function') {
-        updateMainGameBalance(balance);
+        updateMainGameBalance(total);
       } else if (typeof CustomEvent === 'function') {
-        document.dispatchEvent(new CustomEvent('minigame-balance-update', {detail: {balance}}));
+        document.dispatchEvent(new CustomEvent('minigame-balance-update', {detail: {balance: total}}));
       }
     }
 

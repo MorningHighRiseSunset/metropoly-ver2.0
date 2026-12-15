@@ -1263,12 +1263,16 @@ function roll3DDicePhysics(onComplete) {
         }
 
         function syncBalanceToParent() {
-            window.__casinoBalance = balance;
-            window.playerBalance = balance;
+            // Sync TOTAL money (cash + wagers on the table). Betting doesn't
+            // change the total; wins/losses do. This also means closing the
+            // game refunds any bets still on the felt instead of forfeiting them.
             const wagered = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
-            console.log(`[CRAPS] SYNC balance $${Math.round(balance)} + wagered $${wagered} = total $${Math.round(balance + wagered)}`);
+            const total = balance + wagered;
+            window.__casinoBalance = total;
+            window.playerBalance = total;
+            console.log(`[CRAPS] SYNC cash $${Math.round(balance)} + wagered $${wagered} = total $${Math.round(total)}`);
             if (window.balanceCallback) {
-                window.balanceCallback(balance);
+                window.balanceCallback(total);
             }
         }
         

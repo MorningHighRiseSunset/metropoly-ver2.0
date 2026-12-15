@@ -670,8 +670,8 @@ function renderCards(el, cards){
 
 function render(){
   document.getElementById("bankroll").textContent=money(state.bankroll);
-  window.__casinoBalance = state.bankroll;
-  window.playerBalance = state.bankroll;
+  window.__casinoBalance = totalMoney();
+  window.playerBalance = totalMoney();
   const wagered=Object.values(state.bets).reduce((s,n)=>s+(n??0),0);
   document.getElementById("wagered").textContent=`On felt ${money(wagered)} · Total ${money(state.bankroll + wagered)}`;
   const dealBtn=document.getElementById("deal");
@@ -838,21 +838,29 @@ window.initBaccaratMinigame = function(container, initialBalance, balanceCallbac
     }
 };
 
+// Total money = bankroll + bets still on the felt. Syncing the total means
+// betting doesn't change the parent's balance and closing refunds felt bets.
+function totalMoney() {
+    const wagered = Object.values(state.bets || {}).reduce((s, n) => s + (n ?? 0), 0);
+    return state.bankroll + wagered;
+}
+
 // Balance sync with parent window
 function syncBalanceToParent() {
     try {
+        const total = totalMoney();
         console.log('[BACCARAT DEBUG] ===== SYNC BALANCE TO PARENT =====');
-        console.log('[BACCARAT DEBUG] Current state.bankroll:', state.bankroll);
+        console.log('[BACCARAT DEBUG] Current state.bankroll:', state.bankroll, '| wagered:', total - state.bankroll, '| total:', total);
         
         // Update local balance variables first
-        window.__casinoBalance = state.bankroll;
-        window.playerBalance = state.bankroll;
+        window.__casinoBalance = total;
+        window.playerBalance = total;
         console.log('[BACCARAT DEBUG] Updated exposed balance variables');
         
         // Use the callback if available (preferred method)
         if (window.balanceCallback && typeof window.balanceCallback === 'function') {
-            console.log('[BACCARAT DEBUG] Calling balanceCallback with:', state.bankroll);
-            window.balanceCallback(state.bankroll);
+            console.log('[BACCARAT DEBUG] Calling balanceCallback with:', total);
+            window.balanceCallback(total);
         } else {
             console.log('[BACCARAT DEBUG] No balanceCallback available');
         }
@@ -860,7 +868,7 @@ function syncBalanceToParent() {
         // Also try postMessage as fallback
         if (window.parent && window.parent !== window) {
             console.log('[BACCARAT DEBUG] Sending postMessage BALANCE_UPDATE');
-            window.parent.postMessage({ type: 'BALANCE_UPDATE', balance: state.bankroll }, '*');
+            window.parent.postMessage({ type: 'BALANCE_UPDATE', balance: total }, '*');
         }
     } catch (e) {
         console.error('[BACCARAT DEBUG] Baccarat balance sync error:', e);
