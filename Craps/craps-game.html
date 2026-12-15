@@ -648,10 +648,12 @@
             renderTableChips();
             clearLog();
 
-            // Listen for balance from parent window
+            // Listen for balance from parent window - parent sends TOTAL money
+            // (cash + felt bets), so subtract live wagers for the cash balance
             window.addEventListener('message', function(event) {
                 if (event.data.type === 'SET_BALANCE') {
-                    balance = event.data.balance;
+                    const felt = Object.keys(bets).filter(k => !k.includes('_lastChip')).reduce((s, k) => s + bets[k], 0);
+                    balance = Math.max(0, event.data.balance - felt);
                     updateBalance();
                 }
             });

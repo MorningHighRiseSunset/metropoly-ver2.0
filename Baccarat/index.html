@@ -787,19 +787,21 @@ window.initBaccaratMinigame = function(container, initialBalance, balanceCallbac
 
             render();
 
-            // Listen for balance from parent window
+            // Listen for balance from parent window - parent sends TOTAL money
+            // (bankroll + felt bets), so subtract live wagers for the bankroll
             window.addEventListener('message', function(event) {
                 if (event.data.type === 'SET_BALANCE') {
                     console.log('[BACCARAT DEBUG] Received SET_BALANCE message:', event.data.balance);
-                    state.bankroll = event.data.balance;
+                    const felt = Object.values(state.bets || {}).reduce((s, n) => s + (n ?? 0), 0);
+                    state.bankroll = Math.max(0, event.data.balance - felt);
                     console.log('[BACCARAT DEBUG] Updated state.bankroll to:', state.bankroll);
                     render();
                 }
             });
 
             // Expose balance for parent window
-            window.__casinoBalance = state.bankroll;
-            window.playerBalance = state.bankroll;
+            window.__casinoBalance = totalMoney();
+            window.playerBalance = totalMoney();
             console.log('[BACCARAT DEBUG] Exposed balance variables:', window.__casinoBalance, window.playerBalance);
 
             // Store callback for balance sync
@@ -817,19 +819,21 @@ window.initBaccaratMinigame = function(container, initialBalance, balanceCallbac
 
         render();
 
-        // Listen for balance from parent window
+        // Listen for balance from parent window - parent sends TOTAL money
+        // (bankroll + felt bets), so subtract live wagers for the bankroll
         window.addEventListener('message', function(event) {
             if (event.data.type === 'SET_BALANCE') {
                 console.log('[BACCARAT DEBUG] Received SET_BALANCE message:', event.data.balance);
-                state.bankroll = event.data.balance;
+                const felt = Object.values(state.bets || {}).reduce((s, n) => s + (n ?? 0), 0);
+                state.bankroll = Math.max(0, event.data.balance - felt);
                 console.log('[BACCARAT DEBUG] Updated state.bankroll to:', state.bankroll);
                 render();
             }
         });
 
         // Expose balance for parent window
-        window.__casinoBalance = state.bankroll;
-        window.playerBalance = state.bankroll;
+        window.__casinoBalance = totalMoney();
+        window.playerBalance = totalMoney();
         console.log('[BACCARAT DEBUG] Exposed balance variables:', window.__casinoBalance, window.playerBalance);
 
         // Store callback for balance sync
