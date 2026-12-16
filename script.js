@@ -547,7 +547,12 @@ function handleNetworkMessage(data, senderIndex = null) {
 
 function handlePlayerAction(data) {
   console.log('Received player action:', data);
-  
+
+  // Any action from a player counts as activity for the AFK checker
+  if (Number.isFinite(data.playerIndex)) {
+    markPlayerActivity(data.playerIndex);
+  }
+
   switch (data.action) {
     case 'DICE_ROLL':
       // Opponent rolled dice
@@ -572,6 +577,15 @@ function handlePlayerAction(data) {
     case 'MONEY_SYNC':
       // Opponent sent both players' balances
       handleOpponentMoneySync(data);
+      break;
+    case 'PLAYER_KICKED':
+      // A player was kicked for inactivity - remove them locally
+      if (Number.isFinite(data.playerIndex)) {
+        const kickedPlayer = gameState.players[data.playerIndex];
+        if (kickedPlayer && !kickedPlayer.eliminated) {
+          eliminatePlayer(kickedPlayer, 'was kicked for being inactive for 180+ seconds (AFK)');
+        }
+      }
       break;
   }
 }
@@ -650,8 +664,12 @@ function handleOpponentMove(data) {
 
     console.log(`Opponent ${opponent.name} moving from ${oldPosition} to ${data.position}`);
 
-    // Add to opponent moves panel
-    addOpponentMove(opponent.name, `Moved to position ${data.position}`);
+    // Add to opponent moves panel - be specific about where they moved
+    const destTile = boardConfig.find(t => t.position === data.position);
+    const fromTile = Number.isFinite(data.from) ? boardConfig.find(t => t.position === data.from) : null;
+    const fromLabel = fromTile ? `${fromTile.name} (${data.from})` : (Number.isFinite(data.from) ? `position ${data.from}` : 'start');
+    const toLabel = data.tileName || (destTile ? destTile.name : `position ${data.position}`);
+    addOpponentMove(opponent.name, `Moved from ${fromLabel} to ${toLabel}`);
     
     // Update opponent's position FIRST
     opponent.position = data.position;
@@ -2718,6 +2736,22 @@ function syncMultiplayerMoney() {
   });
 }
 
+// Broadcast a player movement to all clients with from/to positions and the
+// destination tile name so remote move logs are specific.
+function broadcastPlayerMove(playerIndex, fromPosition, toPosition) {
+  if (gameState.gameMode !== 'multiplayer') return;
+  const to = ((toPosition % 40) + 40) % 40;
+  const toTile = boardConfig.find(t => t.position === to);
+  sendToAll({
+    type: 'PLAYER_ACTION',
+    action: 'PLAYER_MOVE',
+    position: to,
+    from: Number.isFinite(fromPosition) ? ((fromPosition % 40) + 40) % 40 : null,
+    tileName: toTile ? toTile.name : null,
+    playerIndex: playerIndex
+  });
+}
+
 // Update player money display
 function updatePlayerMoney() {
   if (!playerMoney) return;
@@ -2814,15 +2848,15 @@ function checkGameEnd() {
   }
 }
 
-// Remove a bankrupt fake player from the game (keeps array index stable for tokens)
-function eliminatePlayer(player) {
+// Remove a bankrupt/eliminated player from the game (keeps array index stable for tokens)
+function eliminatePlayer(player, reason = 'went bankrupt and was eliminated') {
   if (player.eliminated) return;
   player.eliminated = true;
   player.isBankrupt = true;
   player.properties = []; // Release properties back to the bank
 
   const playerIndex = gameState.players.indexOf(player);
-  addAIMove(player.name, `${player.name} went bankrupt and was eliminated`);
+  addAIMove(player.name, `${player.name} ${reason}`);
 
   // Remove their token from the 3D board
   const tokenData = playerTokenModels.find(t => t.playerIndex === playerIndex);
@@ -2853,12 +2887,115 @@ function startGameEndChecker() {
       checkGameEnd();
     }
   }, 2000);
+
+  startAFKChecker();
 }
 
 function stopGameEndChecker() {
   if (gameEndInterval) {
     clearInterval(gameEndInterval);
     gameEndInterval = null;
+  }
+  stopAFKChecker();
+}
+
+// AFK kick: every player (human or AI) is kicked after 180s without activity
+const AFK_LIMIT_MS = 180 * 1000;
+let afkInterval = null;
+
+function markPlayerActivity(playerIndex) {
+  const p = gameState.players[playerIndex];
+  if (p) p.lastActivity = Date.now();
+}
+
+function markLocalPlayerActivity() {
+  const p = getLocalPlayer();
+  if (p) p.lastActivity = Date.now();
+}
+
+// Track local input as activity for the AFK checker
+['click', 'keydown', 'touchstart'].forEach(evt => {
+  document.addEventListener(evt, markLocalPlayerActivity, { passive: true });
+});
+
+function startAFKChecker() {
+  if (afkInterval) {
+    clearInterval(afkInterval);
+  }
+  // Everyone starts with a fresh activity timestamp when the game begins
+  const now = Date.now();
+  gameState.players.forEach(p => { p.lastActivity = now; });
+  afkInterval = setInterval(checkAFKPlayers, 1000);
+}
+
+function stopAFKChecker() {
+  if (afkInterval) {
+    clearInterval(afkInterval);
+    afkInterval = null;
+  }
+}
+
+function checkAFKPlayers() {
+  if (!gameState.gameStarted || window.gameOverShown) return;
+  const now = Date.now();
+
+  for (const player of gameState.players) {
+    if (!player || player.eliminated) continue;
+    if (!Number.isFinite(player.lastActivity)) {
+      player.lastActivity = now;
+      continue;
+    }
+    if (now - player.lastActivity >= AFK_LIMIT_MS) {
+      kickAFKPlayer(player);
+    }
+  }
+}
+
+function kickAFKPlayer(player) {
+  const playerIndex = gameState.players.indexOf(player);
+  if (playerIndex === -1 || player.eliminated) return;
+
+  const localPlayer = getLocalPlayer();
+
+  eliminatePlayer(player, 'was kicked for being inactive for 180+ seconds (AFK)');
+
+  // Let other clients remove this player too
+  if (gameState.gameMode === 'multiplayer') {
+    sendToAll({
+      type: 'PLAYER_ACTION',
+      action: 'PLAYER_KICKED',
+      playerIndex: playerIndex
+    });
+  }
+
+  // If the local player was kicked while a casino minigame is open, close it
+  // first so the balance syncs and no overlay is left hanging
+  if (player === localPlayer && window.casinoGameOpen) {
+    const closeCasinoBtn = document.getElementById('closeCasinoBtn');
+    if (closeCasinoBtn) closeCasinoBtn.click();
+  }
+
+  // If it was the kicked player's turn, advance the turn so the game doesn't stall
+  if (gameState.gameStarted && !window.gameOverShown &&
+      gameState.players[gameState.currentPlayerIndex] === player && !isRolling) {
+    // Close any open decision UI so a stale overlay can't softlock the game
+    ['propertyOverlay', 'cardOverlay', 'taxOverlay', 'jailOverlay', 'jailPayOverlay'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.style.display !== 'none') el.style.display = 'none';
+    });
+    endTurn();
+  }
+
+  // If the local human was kicked, end the game for them
+  if (player === localPlayer) {
+    const othersRemain = gameState.players.some(p => p !== player && !p.eliminated && p.money > 0);
+    if (gameState.isFakeGame && othersRemain) {
+      window.humanLost = true;
+      showDefeatOverlay();
+    } else {
+      window.gameOverShown = true;
+      showGameOver(player, false);
+    }
   }
 }
 
@@ -3433,6 +3570,9 @@ function animatePlayerMovement(playerIndex, oldPosition, newPosition, callback, 
   const tokenData = playerTokenModels.find(t => t.playerIndex === playerIndex);
   if (!tokenData) {
     console.log(`No token data for player ${playerIndex}`);
+    // Make sure the camera/controls aren't left locked by a dice roll
+    orbitControls.enabled = true;
+    setTopDownCamera();
     if (callback) callback();
     return;
   }
@@ -3567,10 +3707,9 @@ function animatePlayerMovement(playerIndex, oldPosition, newPosition, callback, 
       // Wait 2 seconds to show idle animation, then return camera and show UI
       setTimeout(() => {
         // Return camera to top-down view
-        threeCamera.position.set(0, 9, 0);
-        threeCamera.lookAt(0, 0, 0);
+        setTopDownCamera();
         orbitControls.enabled = true;
-        
+
         if (callback) callback();
       }, 2000);
     }
@@ -3943,7 +4082,7 @@ boardConfig = [
   { name: 'Bet MGM', type: 'property', color: '#0000FF', price: 210, position: 34, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%203.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%204.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/MGM%20Model%205.mp4'], address: '3799 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [38, 77, 231, 693, 962, 1155] },
   { name: 'Wynn Las Vegas', type: 'property', color: '#4B0082', price: 240, position: 35, isCasino: true, casinoGame: 'craps', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas1.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas2.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Wynn%20Las%20Vegas3.mp4'], address: '3131 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [38, 77, 231, 693, 962, 1155] },
   { name: 'The Cosmopolitan', type: 'property', color: '#4B0082', price: 210, position: 36, isCasino: true, casinoGame: 'slots', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan1.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan2.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan3.mp4'], address: '3708 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [31, 61, 181, 544, 770, 935] },
-  { name: 'The Mirage', type: 'property', color: '#FFA500', price: 400, position: 37, purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%203.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Mirage%201.mp4'], address: '3400 S Las Vegas Blvd, Las Vegas, NV 89119', rent: [44, 88, 264, 792, 1100, 1320] },
+  { name: 'The Mirage', type: 'property', color: '#FFA500', price: 400, position: 37, purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%203.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Mirage%201.mp4'], address: '3400 S Las Vegas Blvd, Las Vegas, NV 89119', rent: [60, 120, 360, 1080, 1500, 1800] },
   { name: 'Horseback Riding', type: 'property', color: '#4B0082', price: 165, position: 38, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/horse6.mp4'], address: 'Red Rock Canyon National Conservation Area, Las Vegas, NV', rent: [29, 57, 171, 514, 715, 858] },
   { name: 'T-Mobile Arena', type: 'property', color: '#4B0082', price: 165, position: 39, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4'], address: '3780 S Las Vegas Blvd, Las Vegas, NV 89158', rent: [31, 61, 181, 544, 770, 935] }
 ];
@@ -4844,6 +4983,17 @@ function onWindowResize() {
   }
 }
 
+// Top-down camera height matches the initial camera setup (zoomed out on mobile)
+function getTopDownCameraHeight() {
+  return window.innerWidth <= 768 ? 17 : 9;
+}
+
+function setTopDownCamera() {
+  if (!threeCamera) return;
+  threeCamera.position.set(0, getTopDownCameraHeight(), 0);
+  threeCamera.lookAt(0, 0, 0);
+}
+
 function roll3DDice() {
   if (!diceLoaded || isRolling || window.turnCompleting) {
     return;
@@ -4863,6 +5013,7 @@ function roll3DDice() {
   // Capture the rolling player index to prevent stale player references
   const rollingPlayerIndex = gameState.currentPlayerIndex;
   const rollingPlayer = gameState.players[rollingPlayerIndex];
+  markPlayerActivity(rollingPlayerIndex);
 
   // Ensure physics bodies exist
   if (!diceBody1 || !diceBody2 || !physicsWorld) {
@@ -4881,42 +5032,32 @@ function roll3DDice() {
 
   console.log('Starting dice roll for player:', gameState.players[gameState.currentPlayerIndex]?.name);
 
-  // Mobile: switch camera first, then wait before dropping dice
-  if (window.cameraFollowMode) {
-    window.savedCameraPosition = {
-      x: threeCamera.position.x,
-      y: threeCamera.position.y,
-      z: threeCamera.position.z
-    };
-    // Position camera close to board surface to see dice landing clearly
-    threeCamera.position.set(0, 6, 4);
-    threeCamera.lookAt(0, 0, 0);
+  // Always switch to a top-down view for the dice drop so the dice are visible,
+  // no matter where the player left the camera
+  window.savedCameraPosition = {
+    x: threeCamera.position.x,
+    y: threeCamera.position.y,
+    z: threeCamera.position.z
+  };
+  orbitControls.enabled = false;
+  setTopDownCamera();
 
-    // Position dice above so they fall into camera view
-    diceModel1.position.set(-0.1, 10, 0);
-    diceModel2.position.set(0.1, 10, 0);
+  // Position dice above so they fall into camera view
+  const diceDropHeight = window.innerWidth <= 768 ? 10 : 6;
+  diceModel1.position.set(-0.1, diceDropHeight, 0);
+  diceModel2.position.set(0.1, diceDropHeight, 0);
 
-    // Wait for camera to switch, then start physics
-    setTimeout(() => {
-      startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId);
-    }, 200);
-    return;
-  }
-
-  // Desktop: start physics immediately
-  startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId);
+  // Wait for camera to switch, then start physics
+  setTimeout(() => {
+    startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId);
+  }, 200);
 }
 
 function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
-  // Reset dice positions above the board (drop from much higher)
-  // Mobile: drop from lower position so they're visible in close-up camera
-  if (window.cameraFollowMode) {
-    diceBody1.position.set(-0.1, 10, 0);
-    diceBody2.position.set(0.1, 10, 0);
-  } else {
-    diceBody1.position.set(-0.1, 5, 0);
-    diceBody2.position.set(0.1, 5, 0);
-  }
+  // Reset dice positions above the board for the top-down camera view
+  const diceDropHeight = window.innerWidth <= 768 ? 10 : 6;
+  diceBody1.position.set(-0.1, diceDropHeight, 0);
+  diceBody2.position.set(0.1, diceDropHeight, 0);
 
   // Reset dice rotations with random starting orientations
   diceBody1.quaternion.setFromAxisAngle(new CANNON.Vec3(Math.random(), Math.random(), Math.random()), Math.random() * Math.PI * 2);
@@ -4998,6 +5139,8 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         const currentPlayer = rollingPlayer;
         if (!currentPlayer) {
           console.error('Current player is undefined!');
+          orbitControls.enabled = true;
+          setTopDownCamera();
           return;
         }
 
@@ -5027,14 +5170,16 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         // Check for Go To Jail (position 30)
         if (newPosition === 30) {
           console.log(`${currentPlayer.name} landed on Go To Jail, sending to position 10`);
+          const jailFromPosition = currentPlayer.position;
           switchAnimation(rollingPlayerIndex, 'walk');
-          animatePlayerMovement(rollingPlayerIndex, currentPlayer.position, 10, () => {
+          animatePlayerMovement(rollingPlayerIndex, jailFromPosition, 10, () => {
             currentPlayer.position = 10;
             currentPlayer.isInJail = true;
             currentPlayer.jailTurns = 0;
             switchAnimation(rollingPlayerIndex, 'idle');
-            
+
             // In multiplayer mode, broadcast jail status and position to all players
+            broadcastPlayerMove(rollingPlayerIndex, jailFromPosition, 10);
             if (gameState.gameMode === 'multiplayer') {
               sendToAll({
                 type: 'PLAYER_ACTION',
@@ -5045,28 +5190,22 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
                 playerIndex: rollingPlayerIndex
               });
             }
-            
+
             showJailUI('Go directly to Jail!', () => {
               endTurn();
             });
           }, false);
         } else {
           // Normal movement
+          const moveFromPosition = currentPlayer.position;
           switchAnimation(rollingPlayerIndex, 'walk');
-          animatePlayerMovement(rollingPlayerIndex, currentPlayer.position, newPosition, () => {
+          animatePlayerMovement(rollingPlayerIndex, moveFromPosition, newPosition, () => {
             currentPlayer.position = newPosition;
             console.log(`${currentPlayer.name} completed movement to position ${newPosition}`);
-            
+
             // In multiplayer mode, broadcast movement to all players
-            if (gameState.gameMode === 'multiplayer') {
-              sendToAll({
-                type: 'PLAYER_ACTION',
-                action: 'PLAYER_MOVE',
-                position: newPosition,
-                playerIndex: rollingPlayerIndex
-              });
-            }
-            
+            broadcastPlayerMove(rollingPlayerIndex, moveFromPosition, newPosition);
+
             handleLanding(currentPlayer, newPosition, false);
           }, false);
         }
@@ -5094,6 +5233,8 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
       const currentPlayer = rollingPlayer;
       if (!currentPlayer) {
         console.error('Current player is undefined in fallback!');
+        orbitControls.enabled = true;
+        setTopDownCamera();
         return;
       }
 
@@ -5112,22 +5253,26 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
       // Check for Go To Jail (position 30)
       if (newPosition === 30) {
         console.log(`${currentPlayer.name} landed on Go To Jail, sending to position 10`);
+        const jailFromPosition = currentPlayer.position;
         switchAnimation(rollingPlayerIndex, 'walk');
-        animatePlayerMovement(rollingPlayerIndex, currentPlayer.position, 10, () => {
+        animatePlayerMovement(rollingPlayerIndex, jailFromPosition, 10, () => {
           currentPlayer.position = 10;
           currentPlayer.isInJail = true;
           currentPlayer.jailTurns = 0;
           switchAnimation(rollingPlayerIndex, 'idle');
+          broadcastPlayerMove(rollingPlayerIndex, jailFromPosition, 10);
           showJailUI('Go directly to Jail!', () => {
             endTurn();
           });
         }, false);
       } else {
         // Normal movement
+        const moveFromPosition = currentPlayer.position;
         switchAnimation(rollingPlayerIndex, 'walk');
-        animatePlayerMovement(rollingPlayerIndex, currentPlayer.position, newPosition, () => {
+        animatePlayerMovement(rollingPlayerIndex, moveFromPosition, newPosition, () => {
           currentPlayer.position = newPosition;
           console.log(`${currentPlayer.name} completed movement to position ${newPosition}`);
+          broadcastPlayerMove(rollingPlayerIndex, moveFromPosition, newPosition);
           handleLanding(currentPlayer, newPosition, false);
         }, false);
       }
@@ -5260,6 +5405,7 @@ function handleLanding(player, position, canRollAgain = false) {
   // Position 10 is Jail - "Just Visiting", no jail penalty
   if (position === 10) {
     console.log(`${player.name} is just visiting Jail (position 10) - no penalty`);
+    addAIMove(player.name, `landed on ${tile.name} (Just Visiting)`);
     endTurn();
     return;
   }
@@ -5456,7 +5602,8 @@ function handleLanding(player, position, canRollAgain = false) {
       executeCardAction(randomCard, player, playerIndex, canRollAgain);
     }
   } else {
-    // Other tile types (corners)
+    // Other tile types (corners like GO, Free Parking, etc.)
+    addAIMove(player.name, `landed on ${tile.name}`);
     endTurn();
   }
 }
@@ -5524,6 +5671,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
       switchAnimation(playerIndex, 'walk');
       animatePlayerMovement(playerIndex, oldPosition, newPosition, () => {
         player.position = newPosition;
+        broadcastPlayerMove(playerIndex, oldPosition, newPosition);
         addAIMove(player.name, `${message} (position ${newPosition})`);
         handleLanding(player, newPosition, canRollAgain);
       }, useReverse); // Use reverse if it's shorter
@@ -5555,6 +5703,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
       switchAnimation(playerIndex, 'walk');
       animatePlayerMovement(playerIndex, oldPositionNearest, nearestPosition, () => {
         player.position = nearestPosition;
+        broadcastPlayerMove(playerIndex, oldPositionNearest, nearestPosition);
         addAIMove(player.name, `${message} (position ${nearestPosition})`);
         handleLanding(player, nearestPosition, canRollAgain);
       }, false);
@@ -5577,12 +5726,14 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
 
     case 'go_to_jail':
       // Animate movement to jail position
+      const jailCardFrom = player.position;
       switchAnimation(playerIndex, 'walk');
-      animatePlayerMovement(playerIndex, player.position, 10, () => {
+      animatePlayerMovement(playerIndex, jailCardFrom, 10, () => {
         player.position = 10;
         player.isInJail = true;
         player.jailTurns = 0;
         switchAnimation(playerIndex, 'idle');
+        broadcastPlayerMove(playerIndex, jailCardFrom, 10);
         addAIMove(player.name, message);
         showJailUI('Go directly to Jail!', () => {
           endTurn();
@@ -5592,10 +5743,12 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
 
     case 'go_back':
       let backPosition = (player.position - spaces + 40) % 40;
+      const goBackFrom = player.position;
       // Animate backwards movement
       switchAnimation(playerIndex, 'walk');
-      animatePlayerMovement(playerIndex, player.position, backPosition, () => {
+      animatePlayerMovement(playerIndex, goBackFrom, backPosition, () => {
         player.position = backPosition;
+        broadcastPlayerMove(playerIndex, goBackFrom, backPosition);
         addAIMove(player.name, message);
         handleLanding(player, backPosition);
       }, true); // true = reverse direction
@@ -6309,10 +6462,11 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       switchAnimation(gameState.currentPlayerIndex, 'walk');
       animatePlayerMovement(gameState.currentPlayerIndex, oldPosition, newPosition, () => {
         currentPlayer.position = newPosition;
+        broadcastPlayerMove(gameState.currentPlayerIndex, oldPosition, newPosition);
         handleLanding(currentPlayer, newPosition, canRollAgain);
       }, useReverse); // Use reverse if it's shorter
       break;
-      
+
     case 'advance_to_nearest':
       // Find nearest tile of specified type
       const oldPositionNearest = currentPlayer.position;
@@ -6338,6 +6492,7 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       switchAnimation(gameState.currentPlayerIndex, 'walk');
       animatePlayerMovement(gameState.currentPlayerIndex, oldPositionNearest, nearestPosition, () => {
         currentPlayer.position = nearestPosition;
+        broadcastPlayerMove(gameState.currentPlayerIndex, oldPositionNearest, nearestPosition);
         handleLanding(currentPlayer, nearestPosition, canRollAgain);
       }, false);
       break;
@@ -6375,24 +6530,28 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       
     case 'go_to_jail':
       // Send to jail
+      const jailFromPosition = currentPlayer.position;
       switchAnimation(gameState.currentPlayerIndex, 'walk');
-      animatePlayerMovement(gameState.currentPlayerIndex, currentPlayer.position, 10, () => {
+      animatePlayerMovement(gameState.currentPlayerIndex, jailFromPosition, 10, () => {
         currentPlayer.position = 10;
         currentPlayer.isInJail = true;
         currentPlayer.jailTurns = 0;
         switchAnimation(gameState.currentPlayerIndex, 'idle');
+        broadcastPlayerMove(gameState.currentPlayerIndex, jailFromPosition, 10);
         showJailUI('Go directly to Jail!', () => {
           endTurn();
         });
       }, false);
       break;
-      
+
     case 'go_back':
       let backPosition = (currentPlayer.position - spaces + 40) % 40;
+      const goBackFrom = currentPlayer.position;
       // Animate backwards movement
       switchAnimation(gameState.currentPlayerIndex, 'walk');
-      animatePlayerMovement(gameState.currentPlayerIndex, currentPlayer.position, backPosition, () => {
+      animatePlayerMovement(gameState.currentPlayerIndex, goBackFrom, backPosition, () => {
         currentPlayer.position = backPosition;
+        broadcastPlayerMove(gameState.currentPlayerIndex, goBackFrom, backPosition);
         handleLanding(currentPlayer, backPosition, canRollAgain);
       }, true); // true = reverse direction
       break;
