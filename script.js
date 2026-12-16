@@ -3798,6 +3798,7 @@ const baseImages = [
   'Images/MGM Models.png',
   'Images/slotssmiling.jpg',
   'Images/wynn_2_2.jpg',
+  'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Images/cashin.jpg',
   'Images/bellagio.jpg',
   'Images/kidsquest.jpg',
   'Images/cityracing.jpg',
@@ -3858,6 +3859,11 @@ let nextTexture = null;
 let textureLoader = null;
 
 function encodeCarouselPath(path) {
+  // Absolute URLs (e.g. R2 links) are used as-is
+  if (/^https?:\/\//.test(path)) {
+    return path;
+  }
+
   // Normalize path to start with /
   let normalizedPath = path.startsWith('/') ? path : '/' + path;
   
