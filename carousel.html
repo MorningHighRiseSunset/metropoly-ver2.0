@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Carousel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+  }
+  h1 { margin-bottom: 24px; font-weight: 600; }
+
+  .track {
+    position: relative;
+    width: 720px;
+    max-width: 90vw;
+    height: 460px;
+    background: #16213e;
+    border: 2px solid #0f3460;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+
+  .strip {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.4s ease;
+    will-change: transform;
+  }
+  .slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d1526;
+  }
+  .slide img {
+    max-width: 90%;
+    max-height: 90%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+
+  .nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    border: none;
+    font-size: 28px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 0.2s;
+  }
+  .nav:hover { background: rgba(0,0,0,0.8); }
+  .prev { left: 12px; }
+  .next { right: 12px; }
+
+  .path-box {
+    margin-top: 16px;
+    font-family: Consolas, monospace;
+    font-size: 15px;
+    background: #0d1526;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    padding: 10px 18px;
+    color: #7ef9c6;
+    word-break: break-all;
+    text-align: center;
+    max-width: 90vw;
+  }
+
+  .counter {
+    margin-top: 10px;
+    color: #888;
+    font-size: 14px;
+  }
+
+  .dots { margin-top: 16px; display: flex; gap: 8px; }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #444;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .dot.active { background: #7ef9c6; }
+</style>
+</head>
+<body>
+  <h1>Image Carousel</h1>
+
+  <div class="track">
+    <button class="nav prev" onclick="move(-1)" aria-label="Previous">&#8249;</button>
+    <div class="strip" id="strip"></div>
+    <button class="nav next" onclick="move(1)" aria-label="Next">&#8250;</button>
+  </div>
+
+  <div class="path-box" id="pathBox"></div>
+  <div class="counter" id="counter"></div>
+  <div class="dots" id="dots"></div>
+
+<script>
+  // Same carousel track the main game builds in script.js
+  // (baseImages + casinoGameImages inserted after hotel/casino tiles)
+  const baseImages = [
+    'Images/1.png',
+    'Images/baccaratsmiling.jpg',
+    'Images/screenshot_2024-12-12_033702.png',
+    'Images/raidersimage.png',
+    'Images/230613231941-04-knights-stanley-cup-061323.jpg',
+    'Images/9b.jpg',
+    'Images/crapssmiling.jpg',
+    'Images/HelicopterRidesNight.jpg',
+    'Images/LVACES.jpg',
+    'Images/LVTheater.jpg',
+    'Images/LasVegasSphere.jpg',
+    'Images/las_vegas_strip_map_blog.jpg',
+    'Images/PIX-1-Exosphere-Architecture.jpg',
+    'Images/pokersmiling.jpg',
+    'Images/ResortsWorldTheater.jpg',
+    'Images/ShrinersChildrens-18-hole-2022.jpg',
+    'Images/SpeedVegasOffroading.jpg',
+    'Images/welcome_fabulous_las_vegas_sign.jpg',
+    'Images/MGM Models.png',
+    'Images/slotssmiling.jpg',
+    'Images/wynn_2_2.jpg',
+    'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Images/cashin.jpg',
+    'Images/bellagio.jpg',
+    'Images/kidsquest.jpg',
+    'Images/cityracing.jpg',
+    'Images/cosmopolitan.jpg',
+    'Images/eater_vegas_large.jpg',
+    'Images/hq720.jpg',
+    'Images/santafecasino.jpg',
+    'Images/blackjacksmiling.jpg',
+    'Images/themirage.jpg',
+    'Images/thesphere.jpg',
+    'Images/welcome_caesars_palace.jpg',
+    'Images/01je2cjc09h0eq0z3pgh.webp',
+    'Images/17509129_web1_INMATE-WHISPERER-FEB28-23__001-1.webp',
+    'Images/11929141633_b4ab5fd45e_k.webp',
+    'Images/Adele-Slams-Fan-Who-Yelled-Pride-Sucks-During-Concert-02.webp',
+    'Images/BetMGM.jpg',
+    'Images/las_vegas_motor_speedway.webp',
+    'Images/tigetwoods.avif',
+    'Images/minus_1x_1.webp',
+    'Images/berry_1.webp',
+    'Images/las_vegas_elopement_wedding_champagne_pop.webp',
+    'Images/unnamed_1.png',
+    'Images/helicopters.webp',
+    'Images/house_of_blues_sunset.webp',
+    'Images/yellow_light_bulb.jpg',
+    'Images/tennis.jpg',
+    'Images/county_fair.png'
+  ];
+
+  const casinoGameImages = [
+    'Images/baccarat_photo.webp',
+    'Images/poker_photo.jpg',
+    'Images/poker_photo_2.jpg',
+    'Images/roulette_photo.jpg',
+    'Images/blackjack_photo.jpg'
+  ];
+
+  const hotelCasinoImages = [
+    'Images/LasVegasSphere.jpg',
+    'Images/Wynn_2_(2).jpg',
+    'Images/bellagio.jpg',
+    'Images/cosmopolitan.jpg',
+    'Images/santafecasino.jpg',
+    'Images/themirage.jpg',
+    'Images/thesphere.jpg',
+    'Images/welcome-to-caesars-palace.jpg'
+  ];
+
+  // Mirrors buildCarouselImageList() in script.js
+  function buildCarouselImageList() {
+    const list = [];
+    let casinoImageIndex = 0;
+    baseImages.forEach((image) => {
+      list.push(image);
+      if (hotelCasinoImages.includes(image)) {
+        list.push(casinoGameImages[casinoImageIndex % casinoGameImages.length]);
+        casinoImageIndex++;
+      }
+    });
+    return list;
+  }
+
+  const images = buildCarouselImageList();
+
+  const strip = document.getElementById('strip');
+  const pathBox = document.getElementById('pathBox');
+  const counter = document.getElementById('counter');
+  const dotsBox = document.getElementById('dots');
+  let index = 0;
+
+  images.forEach((src, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'slide';
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = src;
+    img.onerror = () => { img.alt = 'Failed to load: ' + src; img.src = ''; };
+    slide.appendChild(img);
+    strip.appendChild(slide);
+
+    const dot = document.createElement('span');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goTo(i);
+    dotsBox.appendChild(dot);
+  });
+
+  function update() {
+    strip.style.transform = `translateX(-${index * 100}%)`;
+    pathBox.textContent = images[index];
+    counter.textContent = `${index + 1} / ${images.length}`;
+    document.querySelectorAll('.dot').forEach((d, i) =>
+      d.classList.toggle('active', i === index));
+  }
+
+  function move(dir) {
+    index = (index + dir + images.length) % images.length;
+    update();
+  }
+
+  function goTo(i) { index = i; update(); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') move(-1);
+    if (e.key === 'ArrowRight') move(1);
+  });
+
+  update();
+</script>
+</body>
+</html>
