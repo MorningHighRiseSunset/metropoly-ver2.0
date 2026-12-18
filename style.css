@@ -372,6 +372,42 @@ body {
   text-transform: uppercase;
 }
 
+.feedback-contact {
+  position: relative;
+  z-index: 1;
+  display: block;
+  text-align: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: #c4b28c;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .feedback-contact::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg,
+      transparent 42%, rgba(255, 247, 224, 0.95) 50%, transparent 58%);
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    background-position: 140% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    pointer-events: none;
+    animation: feedback-shine 6s ease-in-out infinite;
+  }
+
+  @keyframes feedback-shine {
+    0%, 55%, 100% { background-position: 140% 0; }
+    70% { background-position: -40% 0; }
+  }
+}
+
 .token-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
