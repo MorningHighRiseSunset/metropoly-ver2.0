@@ -110,6 +110,9 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
 
       connection.on('open', () => {
         document.getElementById('connectionStatus').textContent = `${slot.name} connected!`;
+        // A guest in the lobby means multiplayer - even if AI opponents were
+        // added while the host was still solo
+        gameState.gameMode = 'multiplayer';
         gameState.lobbyRoster[playerIndex] = {
           peerId: connection.peer,
           name: slot.name,
@@ -118,6 +121,7 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         };
         sendLobbyState();
         renderLobbyRoster();
+        updateStartButton();
         // If a call is active, let the new player see the Join Call button
         if (gameState.callActive) {
           sendToAll({ type: 'CALL_STATE', members: gameState.callMembers });
@@ -206,6 +210,8 @@ function connectPeer(retryCount = 0, maxRetries = 5) {
         if (guestRetryTimer) { clearTimeout(guestRetryTimer); guestRetryTimer = null; }
         console.log('Successfully connected to host');
         document.getElementById('connectionStatus').textContent = 'Connected to host!';
+        // Re-send token if one was picked before the connection finished opening
+        if (gameState.selectedToken) sendTokenSelected();
       });
 
       const scheduleRetry = () => {
@@ -424,8 +430,8 @@ function handleNetworkMessage(data, senderIndex = null) {
             name: rp.name || `Player ${i + 1}`,
             token: token,
             model: getTokenModel(token),
-            isHuman: true,
-            isAI: false,
+            isHuman: !rp.isAI,
+            isAI: !!rp.isAI,
             position: 0,
             money: 2500,
             isInJail: false,
@@ -442,6 +448,7 @@ function handleNetworkMessage(data, senderIndex = null) {
         // Our seat = roster position of our own peer ID
         const myIdx = gameState.lobbyRoster.findIndex(e => e && e.peerId === gameState.myPeerId);
         gameState.myPlayerIndex = myIdx !== -1 ? myIdx : 1;
+        gameState.aiCount = gameState.players.filter(p => p.isAI).length;
         console.log('Guest players from host:', gameState.players.map(p => p.name), 'myIndex:', gameState.myPlayerIndex);
 
         gameState.gameStarted = true;
@@ -753,7 +760,7 @@ function sendGameState() {
 }
 
 function sendTokenSelected() {
-  if (!gameState.conn) return;
+  if (!gameState.conn || !gameState.conn.open) return;
   
   gameState.conn.send({
     type: 'TOKEN_SELECTED',
@@ -765,7 +772,8 @@ function serializePlayersForNet() {
   return gameState.players.map(p => ({
     name: p.name,
     token: p.token,
-    peerId: p.peerId || null
+    peerId: p.peerId || null,
+    isAI: !!p.isAI
   }));
 }
 
@@ -989,6 +997,10 @@ function removeLobbySlot(peerId) {
       return { peerId: pid, name: slot.name, token: slot.token, ready: slot.ready };
     });
   gameState.lobbyRoster = [hostEntry, ...guests];
+  // Last guest left - if only AI opponents remain, go back to local AI mode
+  if (guests.length === 0 && gameState.aiCount > 0) {
+    gameState.gameMode = 'ai';
+  }
   removePlayerFromLobby(peerId);
   sendLobbyState();
   renderLobbyRoster();
@@ -2176,7 +2188,11 @@ function removeLobbyHelicopter() {
 addAiBtn.addEventListener('click', () => {
   if (gameState.aiCount < 3) {
     gameState.aiCount++;
-    gameState.gameMode = 'ai'; // Switch to AI mode when adding AI opponents
+    // Only switch to local 'ai' mode when no remote guests are in the lobby -
+    // with guests connected this becomes a mixed human+AI multiplayer game
+    if (Object.keys(gameState.connections).length === 0) {
+      gameState.gameMode = 'ai';
+    }
     aiCount.textContent = `${gameState.aiCount} opponent${gameState.aiCount > 1 ? 's' : ''}`;
     updatePlayerList();
     updateStartButton();
@@ -2217,7 +2233,7 @@ function updatePlayerList() {
     aiPlayer.className = 'player-item ai-player';
     aiPlayer.innerHTML = `
       <img src="tokenimages/${tokenImage}.png" class="player-token-img" alt="AI Token">
-      <span class="player-name">Player ${i + 2}</span>
+      <span class="player-name">Player ${Math.max(gameState.lobbyRoster.length, 1) + i + 1}</span>
     `;
     playerList.appendChild(aiPlayer);
   }
@@ -2233,60 +2249,48 @@ function updatePlayerList() {
 // Update start button state
 function updateStartButton() {
   const hasToken = gameState.selectedToken !== null;
-  const totalPlayers = 1 + gameState.aiCount;
-  const canStart = hasToken && totalPlayers >= 2;
+  const isMultiplayer = gameState.gameMode === 'multiplayer';
+  const hasGuests = gameState.isHost && Object.keys(gameState.connections).length > 0;
 
-  console.log('updateStartButton called - hasToken:', hasToken, 'selectedToken:', gameState.selectedToken, 'aiCount:', gameState.aiCount, 'gameMode:', gameState.gameMode);
+  console.log('updateStartButton called - hasToken:', hasToken, 'selectedToken:', gameState.selectedToken, 'aiCount:', gameState.aiCount, 'gameMode:', gameState.gameMode, 'hasGuests:', hasGuests);
 
-  // If there are AI opponents, always allow starting in AI mode
-  if (gameState.aiCount > 0 && hasToken) {
+  // Guest: the button readies up once a token is picked
+  if (isMultiplayer && !gameState.isHost) {
+    if (hasToken) {
+      startGameBtn.textContent = 'Ready';
+      startGameBtn.disabled = false;
+      startGameBtn.classList.add('enabled');
+    } else {
+      startGameBtn.textContent = 'Select a token';
+      startGameBtn.disabled = true;
+      startGameBtn.classList.remove('enabled');
+    }
+    return;
+  }
+
+  // AI fill-in opponents: start right away, but only when no remote guests
+  // are waiting in the lobby (with guests, everyone must ready up first)
+  if (gameState.aiCount > 0 && hasToken && !(isMultiplayer && hasGuests)) {
     startGameBtn.disabled = false;
     startGameBtn.classList.add('enabled');
     startGameBtn.textContent = 'Start Game';
     return;
   }
 
-  // In multiplayer mode, check if opponent has selected token and is ready
-  const isMultiplayer = gameState.gameMode === 'multiplayer';
+  // Host in multiplayer: every joined guest must have a token and be ready
   let canStartMultiplayer = false;
-
-  if (isMultiplayer) {
-    // For guest: enable button when token selected (to ready up)
-    if (!gameState.isHost) {
-      if (hasToken) {
-        startGameBtn.textContent = 'Ready';
-        startGameBtn.disabled = false;
-        startGameBtn.classList.add('enabled');
-      } else {
-        startGameBtn.textContent = 'Select a token';
-        startGameBtn.disabled = true;
-        startGameBtn.classList.remove('enabled');
-      }
-      return;
-    }
-
-    // For host: check if all joined players have selected a token and are ready
-    if (!hasToken) {
-      console.log('Host has not selected token - cannot start');
-      canStartMultiplayer = false;
-    } else {
-      const hasOpponent = Object.keys(gameState.connections).length > 0;
+  if (isMultiplayer && gameState.isHost) {
+    if (hasToken) {
       const guests = gameState.lobbyRoster.slice(1).filter(Boolean);
       const allGuestsReady = guests.length > 0 && guests.every(g => g.token && g.ready);
-
-      console.log('Host check - hasOpponent:', hasOpponent, 'guests:', guests.length, 'allGuestsReady:', allGuestsReady);
-
-      if (hasOpponent && allGuestsReady) {
-        canStartMultiplayer = true;
-      } else {
-        canStartMultiplayer = false;
-      }
+      canStartMultiplayer = hasGuests && allGuestsReady;
+      console.log('Host check - hasGuests:', hasGuests, 'guests:', guests.length, 'allGuestsReady:', allGuestsReady);
+    } else {
+      console.log('Host has not selected token - cannot start');
     }
   }
 
-  console.log('Final canStartMultiplayer:', canStartMultiplayer);
-
-  if (canStart || canStartMultiplayer) {
+  if (canStartMultiplayer) {
     startGameBtn.disabled = false;
     startGameBtn.classList.add('enabled');
     startGameBtn.textContent = 'Start Game';
@@ -2426,10 +2430,14 @@ if (startGameBtn) {
   // In multiplayer mode, only host can start
   if (gameState.gameMode === 'multiplayer' && !gameState.isHost) {
     console.log('Guest clicked Ready - sending ready status to host');
-    // Send ready message to host
-    gameState.conn.send({
-      type: 'PLAYER_READY'
-    });
+    if (gameState.conn && gameState.conn.open) {
+      // Make sure the host has our token before marking us ready
+      if (gameState.selectedToken) sendTokenSelected();
+      // Send ready message to host
+      gameState.conn.send({
+        type: 'PLAYER_READY'
+      });
+    }
     // Change button text to show ready state
     startGameBtn.textContent = 'Waiting for host...';
     startGameBtn.disabled = true;
@@ -2441,8 +2449,6 @@ if (startGameBtn) {
   if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
     // N-player lobby: every member becomes a player (index = roster index)
     buildMultiplayerPlayers();
-    // Broadcast start + full player list to every guest
-    sendStartGame();
   } else {
     let playerData = {
       name: 'Player 1',
@@ -2491,7 +2497,8 @@ if (startGameBtn) {
     }
   }
 
-  // Add AI players if in AI mode
+  // Add AI players if any were added in the lobby (solo AI mode and mixed
+  // multiplayer lobbies both land here)
   if (gameState.aiCount > 0) {
     const allTokens = [
       { token: 'Bentley', model: 'Models/2025_bentley_continental_gt_speed/scene.gltf' },
@@ -2503,29 +2510,26 @@ if (startGameBtn) {
       { token: 'Football', model: 'Models/Football/football.glb' },
       { token: 'WhiteGirlIdle', model: 'Models/WhiteGirlIdle/Standing Idle.fbx' }
     ];
-    
-    // Filter out the player's selected token
-    const availableTokens = allTokens.filter(t => t.token !== gameState.selectedToken);
 
-    console.log('Available tokens for fake players:', availableTokens.map(t => t.token));
-    console.log('Fake player selected tokens from lobby:', gameState.aiSelectedTokens);
+    // Tokens already taken by human players can't be reused by AI
+    const usedTokens = new Set(gameState.players.map(p => p.token));
+    const aiTokenPool = [];
+    gameState.aiSelectedTokens.forEach(t => {
+      if (t && !usedTokens.has(t) && !aiTokenPool.includes(t)) aiTokenPool.push(t);
+    });
+    allTokens.forEach(t => {
+      if (!usedTokens.has(t.token) && !aiTokenPool.includes(t.token)) aiTokenPool.push(t.token);
+    });
 
-    for (let i = 0; i < gameState.aiCount; i++) {
-      // Use the token that was selected in the lobby
-      const selectedTokenName = gameState.aiSelectedTokens[i];
-      const selectedToken = availableTokens.find(t => t.token === selectedTokenName);
-
-      if (!selectedToken) {
-        console.error(`Token ${selectedTokenName} not found in available tokens`);
-        continue;
-      }
-
-      console.log(`Player ${i + 2} selected:`, selectedToken.token);
+    for (let i = 0; i < gameState.aiCount && aiTokenPool.length > 0; i++) {
+      const tokenName = aiTokenPool[i];
+      const tokenData = allTokens.find(t => t.token === tokenName);
+      if (!tokenData) continue;
 
       let aiPlayerData = {
-        name: `Player ${i + 2}`, // Start from Player 2 since Player 1 is the human
-        token: selectedToken.token,
-        model: selectedToken.model,
+        name: `Player ${gameState.players.length + 1}`,
+        token: tokenData.token,
+        model: tokenData.model,
         isHuman: false,
         isAI: true,
         position: 0,
@@ -2537,12 +2541,17 @@ if (startGameBtn) {
       };
 
       // Add walk model for female AI character
-      if (selectedToken.token === 'WhiteGirlIdle') {
+      if (tokenData.token === 'WhiteGirlIdle') {
         aiPlayerData.walkModel = 'Models/WhiteGirlWalk/Walking.fbx';
       }
 
       gameState.players.push(aiPlayerData);
     }
+  }
+
+  // Broadcast start + the FULL player list (humans + AI) to every guest
+  if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
+    sendStartGame();
   }
 
   gameState.gameStarted = true;
@@ -3736,8 +3745,7 @@ rollDiceBtn.addEventListener('click', () => {
 
   // In multiplayer mode, only allow rolling if it's the local player's turn
   if (gameState.gameMode === 'multiplayer') {
-    // Host is always index 0, guest is always index 1
-    const localPlayerIndex = gameState.isHost ? 0 : 1;
+    const localPlayerIndex = Number.isFinite(gameState.myPlayerIndex) ? gameState.myPlayerIndex : (gameState.isHost ? 0 : 1);
     if (gameState.currentPlayerIndex !== localPlayerIndex) {
       console.log('Cannot roll - it is not your turn');
       return;
@@ -6196,7 +6204,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
 
   // Security check: in multiplayer mode, ensure it's the local player's turn
   if (gameState.gameMode === 'multiplayer') {
-    const localPlayerIndex = gameState.isHost ? 0 : 1;
+    const localPlayerIndex = Number.isFinite(gameState.myPlayerIndex) ? gameState.myPlayerIndex : (gameState.isHost ? 0 : 1);
     if (gameState.currentPlayerIndex !== localPlayerIndex) {
       console.error('Security: Player attempted to launch casino game on opponent\'s turn');
       return;
@@ -7136,7 +7144,7 @@ function isCurrentPlayerAllowedToInteract() {
 
   // In multiplayer mode, ensure it's the local player's turn
   if (gameState.gameMode === 'multiplayer') {
-    const localPlayerIndex = gameState.isHost ? 0 : 1;
+    const localPlayerIndex = Number.isFinite(gameState.myPlayerIndex) ? gameState.myPlayerIndex : (gameState.isHost ? 0 : 1);
     if (gameState.currentPlayerIndex !== localPlayerIndex) {
       console.error('Security: Player attempted to interact on opponent\'s turn');
       return false;
@@ -7393,8 +7401,12 @@ function endTurn() {
   // Get next player
   const nextPlayer = gameState.players[gameState.currentPlayerIndex];
 
+  // In multiplayer, only the host simulates AI turns and broadcasts the
+  // results - guests treat AI seats like any other remote player
+  const simulateAI = gameState.gameMode !== 'multiplayer' || gameState.isHost;
+
   // If next player is AI, auto-roll
-  if (nextPlayer && nextPlayer.isAI) {
+  if (nextPlayer && nextPlayer.isAI && simulateAI) {
     console.log(`Next player: ${nextPlayer.name} (AI), will roll in 2 seconds`);
     console.log(`[AI ROLL DEBUG] isRolling: ${isRolling}, turnCompleting: ${window.turnCompleting}, aiRollScheduled: ${window.aiRollScheduled}`);
 
@@ -7451,7 +7463,7 @@ function endTurn() {
     if (rollDiceBtn) {
       rollDiceBtn.disabled = true;
     }
-  } else if (nextPlayer && nextPlayer.isInJail && nextPlayer.isAI) {
+  } else if (nextPlayer && nextPlayer.isInJail && nextPlayer.isAI && simulateAI) {
     // AI in jail - handle automatically
     handleAIInJail(nextPlayer);
     if (rollDiceBtn) {
