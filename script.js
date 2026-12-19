@@ -331,7 +331,7 @@ function handleNetworkMessage(data, senderIndex = null) {
             // Update host token in hostPlayer div
             const hostTokenImg = document.getElementById('hostToken');
             const hostTokenEmoji = document.getElementById('hostTokenEmoji');
-            if (hostTokenImg && player.token) {
+            if (hostTokenImg && hostTokenEmoji && player.token) {
               const tokenImageMap = {
                 'Bentley': 'bentley',
                 'Helicopter': 'helicopter',
@@ -960,8 +960,26 @@ function renderLobbyRoster() {
   playerList.querySelectorAll('.player-item:not(#hostPlayer):not(.ai-player)').forEach(el => el.remove());
 
   gameState.lobbyRoster.forEach((entry, index) => {
-    if (index === 0) return; // host is the static #hostPlayer element
     if (!entry || !entry.peerId) return;
+
+    if (index === 0) {
+      // Host seat is the static #hostPlayer element - refresh its token
+      const hostEl = document.getElementById('hostPlayer');
+      if (hostEl && entry.token) {
+        let tokenImg = hostEl.querySelector('.player-token-img');
+        const tokenEmoji = hostEl.querySelector('.player-token');
+        if (tokenEmoji) tokenEmoji.remove();
+        if (!tokenImg) {
+          tokenImg = document.createElement('img');
+          tokenImg.className = 'player-token-img';
+          hostEl.insertBefore(tokenImg, hostEl.querySelector('.player-name'));
+        }
+        tokenImg.src = `tokenimages/${TOKEN_IMAGE_MAP[entry.token] || 'burger'}.png`;
+        tokenImg.alt = entry.token;
+        tokenImg.style.display = 'block';
+      }
+      return;
+    }
 
     const isYou = entry.peerId === gameState.myPeerId;
     const displayName = isYou ? `${entry.name} (You)` : entry.name;
@@ -1344,12 +1362,21 @@ tokenOptions.forEach(option => {
 
     // Update token display
     if (gameState.isHost) {
-      // Host updates their own display (hostToken)
-      const hostTokenImg = document.getElementById('hostToken');
-      const hostTokenEmoji = document.getElementById('hostTokenEmoji');
-      hostTokenImg.src = selectedImg;
-      hostTokenImg.style.display = 'block';
-      hostTokenEmoji.style.display = 'none';
+      // Host updates their own lobby entry (#hostPlayer)
+      const hostPlayer = document.getElementById('hostPlayer');
+      if (hostPlayer) {
+        let tokenImg = hostPlayer.querySelector('.player-token-img');
+        const tokenEmoji = hostPlayer.querySelector('.player-token');
+        if (tokenEmoji) tokenEmoji.remove();
+        if (!tokenImg) {
+          tokenImg = document.createElement('img');
+          tokenImg.className = 'player-token-img';
+          hostPlayer.insertBefore(tokenImg, hostPlayer.querySelector('.player-name'));
+        }
+        tokenImg.src = selectedImg;
+        tokenImg.style.display = 'block';
+        tokenImg.alt = gameState.selectedToken;
+      }
     } else {
       // Guest updates their own player item
       const myPlayerItem = document.getElementById(`player-${gameState.myPeerId}`);
@@ -1376,6 +1403,7 @@ tokenOptions.forEach(option => {
       if (gameState.isHost) {
         if (gameState.lobbyRoster[0]) gameState.lobbyRoster[0].token = gameState.selectedToken;
         sendLobbyState();
+        renderLobbyRoster();
       } else if (gameState.conn) {
         sendTokenSelected();
       }
