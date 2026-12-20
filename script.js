@@ -409,16 +409,22 @@ function handleNetworkMessage(data, senderIndex = null) {
       updateStartButton();
       break;
 
-    case 'AI_MINIGAME':
-      // Host broadcast that an AI seat started/finished a minigame - mirror it
-      // in the spectator box (visual only; outcome is simulated on the host)
-      if (!gameState.isHost) {
-        if (data.active) {
-          const idx = Number.isFinite(data.playerIndex) ? data.playerIndex : getSpectatedPlayerIndex();
-          showSpectatorGame(data.gameType, idx);
-        } else {
-          hideSpectatorGame();
-        }
+    case 'SPECTATE_MINIGAME':
+      // A player started/finished a minigame - mirror it in the spectator box
+      // (visual only; money resolves through the normal sync paths). The host
+      // relays guest-originated events to every other guest.
+      if (data.active) {
+        const idx = Number.isFinite(data.playerIndex) ? data.playerIndex : getSpectatedPlayerIndex();
+        showSpectatorGame(data.gameType, idx);
+      } else {
+        hideSpectatorGame();
+      }
+      if (gameState.isHost && senderIndex !== null) {
+        eachOpenConn((conn, slot) => {
+          if (slot && slot.playerIndex !== senderIndex && conn.open) {
+            conn.send(data);
+          }
+        });
       }
       break;
 
@@ -544,6 +550,9 @@ function handleNetworkMessage(data, senderIndex = null) {
       console.log('Turn changed to player:', data.playerIndex);
       gameState.currentPlayerIndex = data.playerIndex;
       updateCurrentPlayerUI();
+      // Refresh the spectator "who's turn" label (unless a minigame is showing)
+      const specGame = document.getElementById('spectatorGame');
+      if (!specGame || specGame.style.display !== 'block') updateSpectatorStatus();
       if (gameState.isHost && senderIndex !== null) {
         sendToAll({ type: 'TURN_CHANGE', playerIndex: data.playerIndex });
       }
@@ -700,6 +709,7 @@ function handleOpponentMove(data) {
     animatePlayerMovement(opponentIndex, oldPosition, data.position, () => {
       switchAnimation(opponentIndex, 'idle');
       console.log('Opponent movement complete');
+      spectatorPlayTileVideos(data.position);
     }, false);
   } else {
     console.error('Could not find opponent player');
@@ -2719,6 +2729,13 @@ function addAIMove(playerName, action) {
   `;
   aiMoves.appendChild(moveEntry);
   aiMoves.scrollTop = aiMoves.scrollHeight;
+
+  // Spectator: mirror the active player's latest action (buy/rent/minigame/etc)
+  const specIdx = getSpectatedPlayerIndex();
+  const specPlayer = specIdx >= 0 ? gameState.players[specIdx] : null;
+  if (specPlayer && playerName === specPlayer.name) {
+    showSpectatorAction(`${playerName}: ${action}`);
+  }
 }
 
 // Add opponent move (alias for addAIMove but more semantic for multiplayer)
@@ -5028,8 +5045,8 @@ function animateThreeJS() {
     threeRenderer.render(threeScene, threeCamera);
   }
 
-  // Spectator viewport: follow the AI player being watched
-  if (spectatorRenderer && spectatorCamera && gameState.gameStarted && hasAISpectatable()) {
+  // Spectator viewport: follow whoever's turn it is
+  if (spectatorRenderer && spectatorCamera && gameState.gameStarted && hasSpectatablePlayers()) {
     const specIdx = getSpectatedPlayerIndex();
     const specToken = playerTokenModels.find(t => t.playerIndex === specIdx);
     if (specToken && specToken.model) {
@@ -5482,6 +5499,9 @@ function handleLanding(player, position, canRollAgain = false) {
     endTurn();
     return;
   }
+
+  // Mirror the landing video in the spectator view
+  spectatorPlayTileVideos(position);
 
   // Position 10 is Jail - "Just Visiting", no jail penalty
   if (position === 10) {
@@ -6281,6 +6301,15 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   // console.log(`[CASINO DEBUG] Property owner: ${owner ? owner.name : 'none'}`);
   // console.log(`[CASINO DEBUG] Player balance: ${currentPlayer?.money}`);
 
+  // Mirror the minigame in the spectator view for everyone watching
+  let specIdx = gameState.currentPlayerIndex;
+  if (gameState.isFakeGame) {
+    const humanIdx = gameState.players.findIndex(p => p.isHuman);
+    if (humanIdx !== -1) specIdx = humanIdx;
+  }
+  showSpectatorGame(gameType, specIdx);
+  sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex: specIdx });
+
   // Create casino game overlay
   const casinoOverlay = document.createElement('div');
   casinoOverlay.className = 'casino-overlay';
@@ -6450,6 +6479,10 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
 
     document.body.removeChild(casinoOverlay);
 
+    // Minigame closed - hand the spectator view back to the board cam
+    hideSpectatorGame();
+    sendToAll({ type: 'SPECTATE_MINIGAME', active: false });
+
     // Clear flag to allow bankruptcy checks again
     window.casinoGameOpen = false;
 
@@ -6491,16 +6524,16 @@ const SPECTATOR_GAME_PATHS = {
   'slots': 'slotMachine/slot-machine.html'
 };
 
-function hasAISpectatable() {
-  return (gameState.players || []).some(p => p.isAI);
+function hasSpectatablePlayers() {
+  return (gameState.players || []).length > 1;
 }
 
-// Which AI seat the spectator cam watches: the AI on turn, else the first AI
+// The spectator cam watches whoever's turn it is right now
 function getSpectatedPlayerIndex() {
   const players = gameState.players || [];
-  const cur = players[gameState.currentPlayerIndex];
-  if (cur && cur.isAI) return gameState.currentPlayerIndex;
-  return players.findIndex(p => p.isAI);
+  if (!players.length) return -1;
+  const idx = gameState.currentPlayerIndex;
+  return (idx >= 0 && idx < players.length) ? idx : 0;
 }
 
 function setSpectatorStatus(text) {
@@ -6511,13 +6544,62 @@ function setSpectatorStatus(text) {
 function updateSpectatorStatus() {
   const idx = getSpectatedPlayerIndex();
   const p = idx >= 0 ? gameState.players[idx] : null;
-  setSpectatorStatus(p ? `Watching ${p.name}` : 'Watching…');
+  setSpectatorStatus(p ? `Spectating ${p.name}` : 'Spectating…');
+}
+
+function showSpectatorAction(text) {
+  const el = document.getElementById('spectatorAction');
+  if (!el) return;
+  el.textContent = text;
+  el.style.opacity = '1';
+  clearTimeout(window.__spectatorActionTimer);
+  window.__spectatorActionTimer = setTimeout(() => {
+    el.style.opacity = '0';
+  }, 6000);
+}
+
+// Play a landed tile's videos inside the spectator box (what the player
+// would have watched on their screen), then hand the view back to the cam
+function spectatorPlayTileVideos(position) {
+  const panel = document.getElementById('spectatorPanel');
+  if (panel && panel.style.display === 'none') return;
+  const tile = boardConfig.find(t => t.position === position);
+  const videos = tile && tile.videos ? tile.videos.filter(Boolean) : [];
+  if (!videos.length) return;
+  const box = document.getElementById('spectatorBox');
+  if (!box) return;
+
+  let v = document.getElementById('spectatorVideo');
+  if (!v) {
+    v = document.createElement('video');
+    v.id = 'spectatorVideo';
+    v.className = 'spectator-video';
+    v.playsInline = true;
+    v.volume = 0.6;
+    box.appendChild(v);
+  }
+
+  let i = 0;
+  const playNext = () => {
+    if (i >= videos.length) {
+      v.style.display = 'none';
+      v.removeAttribute('src');
+      v.load();
+      return;
+    }
+    v.src = videos[i++];
+    v.play().catch(() => playNext());
+  };
+  v.onended = playNext;
+  v.onerror = playNext;
+  v.style.display = 'block';
+  playNext();
 }
 
 function updateSpectatorPanel() {
   const panel = document.getElementById('spectatorPanel');
   if (!panel) return;
-  const show = !!(gameState.gameStarted && hasAISpectatable());
+  const show = !!(gameState.gameStarted && hasSpectatablePlayers());
   panel.style.display = show ? 'flex' : 'none';
   if (show) {
     initSpectatorRenderer();
@@ -6655,15 +6737,11 @@ function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
   const playerIndex = gameState.players.indexOf(player);
   showSpectatorGame(gameType, playerIndex);
-  if (gameState.isHost) {
-    sendToAll({ type: 'AI_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
-  }
+  sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
   const playDuration = 1500 + Math.random() * 3500;
   setTimeout(() => {
     hideSpectatorGame();
-    if (gameState.isHost) {
-      sendToAll({ type: 'AI_MINIGAME', active: false });
-    }
+    sendToAll({ type: 'SPECTATE_MINIGAME', active: false });
     if (callback) callback();
   }, playDuration);
 }
