@@ -4204,7 +4204,8 @@ function preloadVideoForPosition(position) {
     video.preload = 'auto';
     video.muted = true;
     video.style.display = 'none';
-    video.crossOrigin = 'anonymous';
+    // No crossOrigin: the R2 bucket sends no CORS headers, and these elements
+    // only donate their .src anyway - pixels are never read from them.
 
     video.oncanplay = () => {
       console.log(`Preloaded video ${index + 1}/${totalVideos} for position ${position}: ${videoUrl}`);
@@ -6583,6 +6584,10 @@ function spectatorPlayTileVideos(position, playerIndex) {
   const box = document.getElementById('spectatorBox');
   if (!box) return;
 
+  // The player watches ONE randomly-picked video - mirror that, don't queue
+  // the whole array
+  const pick = videos[Math.floor(Math.random() * videos.length)];
+
   let v = document.getElementById('spectatorVideo');
   if (!v) {
     v = document.createElement('video');
@@ -6594,20 +6599,12 @@ function spectatorPlayTileVideos(position, playerIndex) {
     box.appendChild(v);
   }
 
-  let i = 0;
-  const playNext = () => {
-    if (i >= videos.length) {
-      stopSpectatorVideo();
-      return;
-    }
-    v.src = videos[i++];
-    v.play().catch(() => playNext());
-  };
-  v.onended = playNext;
-  v.onerror = playNext;
+  v.onended = stopSpectatorVideo;
+  v.onerror = stopSpectatorVideo;
+  v.src = pick;
   v.style.display = 'block';
   window.__spectatorVideoIdx = specIdx;
-  playNext();
+  v.play().catch(() => stopSpectatorVideo());
 }
 
 function updateSpectatorPanel() {
