@@ -409,6 +409,19 @@ function handleNetworkMessage(data, senderIndex = null) {
       updateStartButton();
       break;
 
+    case 'AI_MINIGAME':
+      // Host broadcast that an AI seat started/finished a minigame - mirror it
+      // in the spectator box (visual only; outcome is simulated on the host)
+      if (!gameState.isHost) {
+        if (data.active) {
+          const idx = Number.isFinite(data.playerIndex) ? data.playerIndex : getSpectatedPlayerIndex();
+          showSpectatorGame(data.gameType, idx);
+        } else {
+          hideSpectatorGame();
+        }
+      }
+      break;
+
     case 'LOBBY_FULL':
       // Host rejected us - lobby is at capacity
       console.log('Lobby is full, max players:', data.maxPlayers);
@@ -2400,6 +2413,7 @@ function initializeGame() {
 
     // Initialize UI panels
     updatePlayersList();
+    updateSpectatorPanel();
 
     // Show carousel
     showCarousel();
@@ -4075,6 +4089,11 @@ let playerTokenModels = [];
 let board3DGroup; // Group to hold the 3D board
 let boardCells = []; // Store cell positions for token placement
 
+// AI spectator view (second viewport + minigame display)
+let spectatorRenderer = null;
+let spectatorCamera = null;
+let spectatorGameDriver = null;
+
 const tileSize = 0.7;
 const gap = 0.03;
 const tileHeight = 0.12;
@@ -5008,6 +5027,25 @@ function animateThreeJS() {
   if (threeRenderer && threeScene && threeCamera) {
     threeRenderer.render(threeScene, threeCamera);
   }
+
+  // Spectator viewport: follow the AI player being watched
+  if (spectatorRenderer && spectatorCamera && gameState.gameStarted && hasAISpectatable()) {
+    const specIdx = getSpectatedPlayerIndex();
+    const specToken = playerTokenModels.find(t => t.playerIndex === specIdx);
+    if (specToken && specToken.model) {
+      const p = specToken.model.position;
+      // Camera sits beyond the token (away from board center) looking back in
+      const len = Math.hypot(p.x, p.z) || 1;
+      const bx = p.x / len;
+      const bz = p.z / len;
+      spectatorCamera.position.set(p.x + bx * 4.2, 6.5, p.z + bz * 4.2);
+      spectatorCamera.lookAt(p.x, 0, p.z);
+    } else {
+      spectatorCamera.position.set(0, 14, 0);
+      spectatorCamera.lookAt(0, 0, 0);
+    }
+    spectatorRenderer.render(threeScene, spectatorCamera);
+  }
 }
 
 function onWindowResize() {
@@ -5023,6 +5061,7 @@ function onWindowResize() {
   if (orbitControls) {
     orbitControls.update();
   }
+  resizeSpectator();
 }
 
 // Top-down camera height matches the initial camera setup (zoomed out on mobile)
@@ -6440,11 +6479,191 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   });
 }
 
-// Launch casino game for AI players - simulated invisibly so the real player doesn't see it
+// ===== AI SPECTATOR VIEW =====
+// Second WebGL viewport that follows an AI player's token, plus an overlay
+// that shows the actual minigame iframe while the AI "plays" it.
+const SPECTATOR_GAME_PATHS = {
+  'baccarat': 'Baccarat/index.html',
+  'blackjack': 'Blackjack/blackjack.html',
+  'poker': 'PokerFP/poker.html',
+  'roulette': 'Roulette/index.html',
+  'craps': 'Craps/craps-game.html',
+  'slots': 'slotMachine/slot-machine.html'
+};
+
+function hasAISpectatable() {
+  return (gameState.players || []).some(p => p.isAI);
+}
+
+// Which AI seat the spectator cam watches: the AI on turn, else the first AI
+function getSpectatedPlayerIndex() {
+  const players = gameState.players || [];
+  const cur = players[gameState.currentPlayerIndex];
+  if (cur && cur.isAI) return gameState.currentPlayerIndex;
+  return players.findIndex(p => p.isAI);
+}
+
+function setSpectatorStatus(text) {
+  const el = document.getElementById('spectatorStatus');
+  if (el) el.textContent = text;
+}
+
+function updateSpectatorStatus() {
+  const idx = getSpectatedPlayerIndex();
+  const p = idx >= 0 ? gameState.players[idx] : null;
+  setSpectatorStatus(p ? `Watching ${p.name}` : 'Watching…');
+}
+
+function updateSpectatorPanel() {
+  const panel = document.getElementById('spectatorPanel');
+  if (!panel) return;
+  const show = !!(gameState.gameStarted && hasAISpectatable());
+  panel.style.display = show ? 'flex' : 'none';
+  if (show) {
+    initSpectatorRenderer();
+    updateSpectatorStatus();
+  } else {
+    hideSpectatorGame();
+  }
+}
+
+function initSpectatorRenderer() {
+  if (spectatorRenderer) {
+    resizeSpectator();
+    return;
+  }
+  const box = document.getElementById('spectatorCanvas');
+  if (!box || !threeScene) return;
+  spectatorRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  spectatorRenderer.setPixelRatio(1);
+  spectatorCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
+  box.appendChild(spectatorRenderer.domElement);
+  resizeSpectator();
+}
+
+function resizeSpectator() {
+  const box = document.getElementById('spectatorCanvas');
+  if (!box || !spectatorRenderer || !spectatorCamera) return;
+  const w = box.clientWidth || 200;
+  const h = box.clientHeight || 120;
+  spectatorRenderer.setSize(w, h, false);
+  spectatorCamera.aspect = w / h;
+  spectatorCamera.updateProjectionMatrix();
+}
+
+function showSpectatorGame(gameType, playerIndex) {
+  const wrap = document.getElementById('spectatorGame');
+  if (!wrap) return;
+  hideSpectatorGame();
+
+  const gamePath = SPECTATOR_GAME_PATHS[gameType] || SPECTATOR_GAME_PATHS['blackjack'];
+  const player = gameState.players[playerIndex];
+  setSpectatorStatus(player ? `${player.name} is playing ${gameType}…` : `Playing ${gameType}…`);
+
+  wrap.innerHTML = `<iframe id="spectatorGameFrame" src="${gamePath}"></iframe>`;
+  wrap.style.display = 'block';
+  const iframe = wrap.querySelector('iframe');
+
+  iframe.onload = () => {
+    setTimeout(() => {
+      try {
+        const win = iframe.contentWindow;
+        const balance = player ? player.money : 2500;
+        const noop = () => {};
+        if (gameType === 'blackjack' && win.initBlackjackMinigame) win.initBlackjackMinigame(iframe, balance, noop);
+        else if (gameType === 'poker' && win.initPokerMinigame) win.initPokerMinigame(iframe, balance, noop);
+        else if (gameType === 'roulette' && win.initRouletteMinigame) win.initRouletteMinigame(iframe, balance, noop);
+        else if (gameType === 'craps' && win.initCrapsMinigame) win.initCrapsMinigame(iframe, balance, noop);
+        else if (gameType === 'slots' && win.initSlotsMinigame) win.initSlotsMinigame(iframe, balance, noop);
+        else if (gameType === 'baccarat' && win.initBaccaratMinigame) win.initBaccaratMinigame(iframe, balance, noop);
+        else win.postMessage({ type: 'SET_BALANCE', balance }, '*');
+      } catch (e) {
+        console.warn('Spectator minigame init failed:', e);
+      }
+      startSpectatorDriver(gameType, iframe);
+    }, 150);
+  };
+}
+
+function hideSpectatorGame() {
+  if (spectatorGameDriver) {
+    clearInterval(spectatorGameDriver);
+    spectatorGameDriver = null;
+  }
+  const wrap = document.getElementById('spectatorGame');
+  if (wrap) {
+    wrap.innerHTML = '';
+    wrap.style.display = 'none';
+  }
+  updateSpectatorStatus();
+}
+
+// Lightweight auto-player so the minigame visibly plays itself in the
+// spectator box. Money is still resolved by simulateAICasinoOutcome.
+function startSpectatorDriver(gameType, iframe) {
+  if (spectatorGameDriver) clearInterval(spectatorGameDriver);
+  spectatorGameDriver = setInterval(() => {
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const click = (sel) => {
+        const el = doc.querySelector(sel);
+        if (el && !el.disabled) { el.click(); return true; }
+        return false;
+      };
+      const clickRandom = (sel) => {
+        const els = doc.querySelectorAll(sel);
+        if (els.length) {
+          const el = els[Math.floor(Math.random() * els.length)];
+          if (el && !el.disabled) el.click();
+        }
+      };
+
+      switch (gameType) {
+        case 'craps':
+          if (Math.random() < 0.4) clickRandom('.betting-area');
+          click('#rollBtn');
+          break;
+        case 'roulette':
+          if (Math.random() < 0.5) clickRandom('[data-bet]');
+          click('#spinBtn');
+          break;
+        case 'slots':
+          click('#spin-btn');
+          break;
+        case 'baccarat':
+          click('#deal');
+          break;
+        case 'blackjack':
+          if (click('#btn-deal')) break;
+          if (Math.random() < 0.6) click('#btn-hit');
+          else click('#btn-stand');
+          break;
+        case 'poker':
+          click('#btn');
+          break;
+        default:
+          break;
+      }
+    } catch (e) { /* iframe not ready */ }
+  }, 2400);
+}
+
+// Launch casino game for AI players - outcome is simulated while the
+// spectator panel shows the real minigame playing itself
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
+  const playerIndex = gameState.players.indexOf(player);
+  showSpectatorGame(gameType, playerIndex);
+  if (gameState.isHost) {
+    sendToAll({ type: 'AI_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
+  }
   const playDuration = 1500 + Math.random() * 3500;
   setTimeout(() => {
+    hideSpectatorGame();
+    if (gameState.isHost) {
+      sendToAll({ type: 'AI_MINIGAME', active: false });
+    }
     if (callback) callback();
   }, playDuration);
 }
@@ -7436,6 +7655,7 @@ function endTurn() {
   // If next player is AI, auto-roll
   if (nextPlayer && nextPlayer.isAI && simulateAI) {
     console.log(`Next player: ${nextPlayer.name} (AI), will roll in 2 seconds`);
+    setSpectatorStatus(`${nextPlayer.name} is taking their turn…`);
     console.log(`[AI ROLL DEBUG] isRolling: ${isRolling}, turnCompleting: ${window.turnCompleting}, aiRollScheduled: ${window.aiRollScheduled}`);
 
     // Set flag to prevent multiple AI rolls
