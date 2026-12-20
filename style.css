@@ -1380,6 +1380,7 @@ body {
   inset: 0;
   z-index: 1;
   background: #0b0b12;
+  overflow: hidden;
 }
 
 .spectator-game iframe {
@@ -1387,6 +1388,10 @@ body {
   height: 100%;
   border: none;
   display: block;
+  transform: scale(0.85);
+  transform-origin: top left;
+  width: 117.65%;
+  height: 117.65%;
 }
 
 .spectator-video {
@@ -1395,8 +1400,37 @@ body {
   z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   background: #000;
+}
+
+.spectator-controls {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+}
+
+.spectator-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.2s;
+}
+
+.spectator-btn:hover {
+  background: rgba(0, 0, 0, 0.8);
 }
 
 .video-chat-header {

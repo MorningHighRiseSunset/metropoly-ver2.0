@@ -5521,7 +5521,7 @@ function handleLanding(player, position, canRollAgain = false) {
   }
 
   // Mirror the landing video in the spectator view
-  spectatorPlayTileVideos(position);
+  spectatorPlayTileVideos(position, gameState.players.indexOf(player));
 
   // Position 10 is Jail - "Just Visiting", no jail penalty
   if (position === 10) {
@@ -6582,9 +6582,14 @@ function updateSpectatorStatus() {
 
 // Play a landed tile's videos inside the spectator box (what the player
 // would have watched on their screen), then hand the view back to the cam
-function spectatorPlayTileVideos(position) {
+function spectatorPlayTileVideos(position, playerIndex) {
   const panel = document.getElementById('spectatorPanel');
   if (panel && panel.style.display === 'none') return;
+  
+  // Only play videos if this is the spectated player
+  const specIdx = getSpectatedPlayerIndex();
+  if (playerIndex !== undefined && playerIndex !== specIdx) return;
+  
   const tile = boardConfig.find(t => t.position === position);
   const videos = tile && tile.videos ? tile.videos.filter(Boolean) : [];
   if (!videos.length) return;
@@ -6598,6 +6603,7 @@ function spectatorPlayTileVideos(position) {
     v.className = 'spectator-video';
     v.playsInline = true;
     v.volume = 0.6;
+    v.muted = false;
     box.appendChild(v);
   }
 
@@ -6809,6 +6815,32 @@ function aiChatBigWin(player) {
   if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
     sendToAll({ type: 'CHAT_MESSAGE', message: line, sender: player.name });
   }
+}
+
+// Spectator mute button handler
+const spectatorMuteBtn = document.getElementById('spectatorMuteBtn');
+if (spectatorMuteBtn) {
+  spectatorMuteBtn.addEventListener('click', () => {
+    const video = document.getElementById('spectatorVideo');
+    if (video) {
+      video.muted = !video.muted;
+      spectatorMuteBtn.textContent = video.muted ? '🔇' : '🔊';
+    }
+  });
+}
+
+// Spectator close button handler
+const spectatorCloseBtn = document.getElementById('spectatorCloseBtn');
+if (spectatorCloseBtn) {
+  spectatorCloseBtn.addEventListener('click', () => {
+    const video = document.getElementById('spectatorVideo');
+    if (video) {
+      video.style.display = 'none';
+      video.removeAttribute('src');
+      video.load();
+    }
+    hideSpectatorGame();
+  });
 }
 
 // Card OK button handler
