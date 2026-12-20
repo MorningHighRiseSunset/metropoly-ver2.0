@@ -563,6 +563,9 @@ function handleNetworkMessage(data, senderIndex = null) {
       console.log('Received chat message:', data.message);
       const chatSenderName = data.sender || (gameState.isHost ? 'Player 2' : 'Host');
       addChatMessage(chatSenderName, data.message);
+      // AI opponents chime in on human messages (not on AI replies)
+      const senderIsAI = (gameState.players || []).some(p => p.isAI && p.name === chatSenderName);
+      if (!senderIsAI) maybeAiChatReply();
       if (gameState.isHost && senderIndex !== null) {
         eachOpenConn((conn, slot) => {
           if (slot && slot.playerIndex !== senderIndex && conn.open) {
@@ -2729,13 +2732,6 @@ function addAIMove(playerName, action) {
   `;
   aiMoves.appendChild(moveEntry);
   aiMoves.scrollTop = aiMoves.scrollHeight;
-
-  // Spectator: mirror the active player's latest action (buy/rent/minigame/etc)
-  const specIdx = getSpectatedPlayerIndex();
-  const specPlayer = specIdx >= 0 ? gameState.players[specIdx] : null;
-  if (specPlayer && playerName === specPlayer.name) {
-    showSpectatorAction(`${playerName}: ${action}`);
-  }
 }
 
 // Add opponent move (alias for addAIMove but more semantic for multiplayer)
@@ -2744,6 +2740,29 @@ function addOpponentMove(playerName, action) {
 }
 
 // Add chat message
+// Short friendly AI responses when a human chats. Generated on the host only
+// (guests just render what the host broadcasts) so every client sees the same
+// conversation.
+const AI_CHAT_REPLIES = [
+  'nice', 'gg', 'lol', 'man i thought i had that', 'good luck',
+  'lets gooo', 'wow ok', 'damn', 'sheesh', 'gg wp', 'oh no', 'lucky!!'
+];
+
+function maybeAiChatReply() {
+  // Guests never generate replies - the host broadcasts them
+  if (gameState.gameMode === 'multiplayer' && !gameState.isHost) return;
+  const aiPlayers = (gameState.players || []).filter(p => p.isAI && !p.eliminated);
+  if (!aiPlayers.length || Math.random() > 0.6) return;
+  const ai = aiPlayers[Math.floor(Math.random() * aiPlayers.length)];
+  const reply = AI_CHAT_REPLIES[Math.floor(Math.random() * AI_CHAT_REPLIES.length)];
+  setTimeout(() => {
+    addChatMessage(ai.name, reply);
+    if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
+      sendToAll({ type: 'CHAT_MESSAGE', message: reply, sender: ai.name });
+    }
+  }, 1200 + Math.random() * 2500);
+}
+
 function addChatMessage(sender, message) {
   if (!chatMessages) return;
   const chatMessage = document.createElement('div');
@@ -5055,7 +5074,7 @@ function animateThreeJS() {
       const len = Math.hypot(p.x, p.z) || 1;
       const bx = p.x / len;
       const bz = p.z / len;
-      spectatorCamera.position.set(p.x + bx * 4.2, 6.5, p.z + bz * 4.2);
+      spectatorCamera.position.set(p.x + bx * 3.0, 5.4, p.z + bz * 3.0);
       spectatorCamera.lookAt(p.x, 0, p.z);
     } else {
       spectatorCamera.position.set(0, 14, 0);
@@ -6545,17 +6564,6 @@ function updateSpectatorStatus() {
   const idx = getSpectatedPlayerIndex();
   const p = idx >= 0 ? gameState.players[idx] : null;
   setSpectatorStatus(p ? `Spectating ${p.name}` : 'Spectating…');
-}
-
-function showSpectatorAction(text) {
-  const el = document.getElementById('spectatorAction');
-  if (!el) return;
-  el.textContent = text;
-  el.style.opacity = '1';
-  clearTimeout(window.__spectatorActionTimer);
-  window.__spectatorActionTimer = setTimeout(() => {
-    el.style.opacity = '0';
-  }, 6000);
 }
 
 // Play a landed tile's videos inside the spectator box (what the player
@@ -8053,6 +8061,7 @@ if (sendChatBtn && chatInput) {
     if (message) {
       addChatMessage('You', message);
       chatInput.value = '';
+      maybeAiChatReply();
 
       // Send chat message to all players in multiplayer mode
       // (guests send to host who relays; host sends to every guest)
