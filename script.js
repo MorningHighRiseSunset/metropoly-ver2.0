@@ -550,9 +550,8 @@ function handleNetworkMessage(data, senderIndex = null) {
       console.log('Turn changed to player:', data.playerIndex);
       gameState.currentPlayerIndex = data.playerIndex;
       updateCurrentPlayerUI();
-      // Refresh the spectator "who's turn" label (unless a minigame is showing)
-      const specGame = document.getElementById('spectatorGame');
-      if (!specGame || specGame.style.display !== 'block') updateSpectatorStatus();
+      // Show/hide + refresh the spectator view for the new active player
+      updateSpectatorPanel();
       if (gameState.isHost && senderIndex !== null) {
         sendToAll({ type: 'TURN_CHANGE', playerIndex: data.playerIndex });
       }
@@ -5065,7 +5064,9 @@ function animateThreeJS() {
   }
 
   // Spectator viewport: follow whoever's turn it is
-  if (spectatorRenderer && spectatorCamera && gameState.gameStarted && hasSpectatablePlayers()) {
+  const specPanel = document.getElementById('spectatorPanel');
+  if (spectatorRenderer && spectatorCamera && specPanel && specPanel.style.display !== 'none'
+      && gameState.gameStarted && hasSpectatablePlayers()) {
     const specIdx = getSpectatedPlayerIndex();
     const specToken = playerTokenModels.find(t => t.playerIndex === specIdx);
     if (specToken && specToken.model) {
@@ -5568,6 +5569,7 @@ function handleLanding(player, position, canRollAgain = false) {
               const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
               player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
               addAIMove(player.name, `bought ${tile.name} for $${tile.price}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
+              if (outcome.won && outcome.net >= 200) aiChatBigWin(player);
               updatePlayerMoney();
               updatePlayersList();
               updatePropertiesList();
@@ -5638,6 +5640,7 @@ function handleLanding(player, position, canRollAgain = false) {
             const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
             player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
             addAIMove(player.name, describeAICasinoOutcome(outcome, tile.casinoGame));
+            if (outcome.won && outcome.net >= 200) aiChatBigWin(player);
             updatePlayerMoney();
             checkGameEnd();
             endTurn();
@@ -6555,6 +6558,17 @@ function getSpectatedPlayerIndex() {
   return (idx >= 0 && idx < players.length) ? idx : 0;
 }
 
+// True when the spectated seat is the local human - during your own turn
+// there's nothing to spectate, so the panel stays hidden/blank
+function isSelfPlayerIndex(idx) {
+  const p = gameState.players[idx];
+  if (!p) return false;
+  if (gameState.gameMode === 'multiplayer') {
+    return idx === (gameState.isHost ? 0 : (gameState.myPlayerIndex || 0));
+  }
+  return !!p.isHuman;
+}
+
 function setSpectatorStatus(text) {
   const el = document.getElementById('spectatorStatus');
   if (el) el.textContent = text;
@@ -6607,7 +6621,8 @@ function spectatorPlayTileVideos(position) {
 function updateSpectatorPanel() {
   const panel = document.getElementById('spectatorPanel');
   if (!panel) return;
-  const show = !!(gameState.gameStarted && hasSpectatablePlayers());
+  const selfTurn = isSelfPlayerIndex(getSpectatedPlayerIndex());
+  const show = !!(gameState.gameStarted && hasSpectatablePlayers() && !selfTurn);
   panel.style.display = show ? 'flex' : 'none';
   if (show) {
     initSpectatorRenderer();
@@ -6760,16 +6775,17 @@ function simulateAICasinoOutcome(player, gameType) {
   const bankroll = Math.max(0, player.money || 0);
   if (bankroll <= 0) return { bet: 0, net: 0, won: false };
 
-  // Bet 5-20% of current money (min $25, never more than they have)
-  let bet = Math.floor(bankroll * (0.05 + Math.random() * 0.15));
-  bet = Math.max(25, Math.min(bet, bankroll));
+  // Bet 12-35% of current money - fake players push it (min $50, never more
+  // than they have)
+  let bet = Math.floor(bankroll * (0.12 + Math.random() * 0.23));
+  bet = Math.max(50, Math.min(bet, bankroll));
   if (bet <= 0) return { bet: 0, net: 0, won: false };
 
   // House edge varies by game; win chance sits just under 50%
   const edge = { slots: 0.10, roulette: 0.04, craps: 0.02, blackjack: 0.01, poker: 0.03, baccarat: 0.01 }[gameType] || 0.04;
   const won = Math.random() < (0.5 - edge);
   const net = won
-    ? Math.floor(bet * (0.5 + Math.random() * 1.3)) // profit ~0.5x-1.8x the bet
+    ? Math.floor(bet * (0.6 + Math.random() * 1.9)) // profit ~0.6x-2.5x the bet
     : -bet;                                          // lose the stake
   return { bet, net, won };
 }
@@ -6779,6 +6795,20 @@ function describeAICasinoOutcome(outcome, gameType) {
   return outcome.won
     ? `won $${outcome.net} at ${gameType}`
     : `lost $${Math.abs(outcome.net)} at ${gameType}`;
+}
+
+// Fake players talk trash (friendly trash) after a big casino win
+const AI_BIG_WIN_LINES = [
+  'dang that was close', 'lets gooo', "i'm on fire", 'someone stop me',
+  'gg go next', 'feel the power', 'too easy', 'send it'
+];
+
+function aiChatBigWin(player) {
+  const line = AI_BIG_WIN_LINES[Math.floor(Math.random() * AI_BIG_WIN_LINES.length)];
+  addChatMessage(player.name, line);
+  if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
+    sendToAll({ type: 'CHAT_MESSAGE', message: line, sender: player.name });
+  }
 }
 
 // Card OK button handler
@@ -7733,6 +7763,9 @@ function endTurn() {
 
   // Get next player
   const nextPlayer = gameState.players[gameState.currentPlayerIndex];
+
+  // Spectator shows/hides based on whose turn it is (hidden on your own turn)
+  updateSpectatorPanel();
 
   // In multiplayer, only the host simulates AI turns and broadcasts the
   // results - guests treat AI seats like any other remote player
