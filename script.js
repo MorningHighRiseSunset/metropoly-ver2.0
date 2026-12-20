@@ -415,7 +415,10 @@ function handleNetworkMessage(data, senderIndex = null) {
       // relays guest-originated events to every other guest.
       if (data.active) {
         const idx = Number.isFinite(data.playerIndex) ? data.playerIndex : getSpectatedPlayerIndex();
-        showSpectatorGame(data.gameType, idx);
+        // Only show the game if it's the spectated player
+        if (idx === getSpectatedPlayerIndex()) {
+          showSpectatorGame(data.gameType, idx);
+        }
       } else {
         hideSpectatorGame();
       }
@@ -5544,7 +5547,6 @@ function handleLanding(player, position, canRollAgain = false) {
               const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
               player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
               addAIMove(player.name, `bought ${tile.name} for $${tile.price}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
-              if (outcome.won && outcome.net >= 200) aiChatBigWin(player);
               updatePlayerMoney();
               updatePlayersList();
               updatePropertiesList();
@@ -5615,7 +5617,6 @@ function handleLanding(player, position, canRollAgain = false) {
             const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
             player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
             addAIMove(player.name, describeAICasinoOutcome(outcome, tile.casinoGame));
-            if (outcome.won && outcome.net >= 200) aiChatBigWin(player);
             updatePlayerMoney();
             checkGameEnd();
             endTurn();
@@ -6754,9 +6755,13 @@ function startSpectatorDriver(gameType, iframe) {
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
   const playerIndex = gameState.players.indexOf(player);
-  showSpectatorGame(gameType, playerIndex);
+  // Only show the game if this is the spectated player
+  if (playerIndex === getSpectatedPlayerIndex()) {
+    showSpectatorGame(gameType, playerIndex);
+  }
   sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
-  const playDuration = 1500 + Math.random() * 3500;
+  // Increase duration to allow AI driver to play through the game
+  const playDuration = 8000 + Math.random() * 4000;
   setTimeout(() => {
     hideSpectatorGame();
     sendToAll({ type: 'SPECTATE_MINIGAME', active: false });
