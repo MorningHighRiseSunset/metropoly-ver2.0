@@ -562,9 +562,6 @@ function handleNetworkMessage(data, senderIndex = null) {
       console.log('Received chat message:', data.message);
       const chatSenderName = data.sender || (gameState.isHost ? 'Player 2' : 'Host');
       addChatMessage(chatSenderName, data.message);
-      // AI opponents chime in on human messages (not on AI replies)
-      const senderIsAI = (gameState.players || []).some(p => p.isAI && p.name === chatSenderName);
-      if (!senderIsAI) maybeAiChatReply();
       if (gameState.isHost && senderIndex !== null) {
         eachOpenConn((conn, slot) => {
           if (slot && slot.playerIndex !== senderIndex && conn.open) {
@@ -711,7 +708,7 @@ function handleOpponentMove(data) {
     animatePlayerMovement(opponentIndex, oldPosition, data.position, () => {
       switchAnimation(opponentIndex, 'idle');
       console.log('Opponent movement complete');
-      spectatorPlayTileVideos(data.position);
+      spectatorPlayTileVideos(data.position, opponentIndex);
     }, false);
   } else {
     console.error('Could not find opponent player');
@@ -2739,29 +2736,6 @@ function addOpponentMove(playerName, action) {
 }
 
 // Add chat message
-// Short friendly AI responses when a human chats. Generated on the host only
-// (guests just render what the host broadcasts) so every client sees the same
-// conversation.
-const AI_CHAT_REPLIES = [
-  'nice', 'gg', 'lol', 'man i thought i had that', 'good luck',
-  'lets gooo', 'wow ok', 'damn', 'sheesh', 'gg wp', 'oh no', 'lucky!!'
-];
-
-function maybeAiChatReply() {
-  // Guests never generate replies - the host broadcasts them
-  if (gameState.gameMode === 'multiplayer' && !gameState.isHost) return;
-  const aiPlayers = (gameState.players || []).filter(p => p.isAI && !p.eliminated);
-  if (!aiPlayers.length || Math.random() > 0.6) return;
-  const ai = aiPlayers[Math.floor(Math.random() * aiPlayers.length)];
-  const reply = AI_CHAT_REPLIES[Math.floor(Math.random() * AI_CHAT_REPLIES.length)];
-  setTimeout(() => {
-    addChatMessage(ai.name, reply);
-    if (gameState.gameMode === 'multiplayer' && gameState.isHost) {
-      sendToAll({ type: 'CHAT_MESSAGE', message: reply, sender: ai.name });
-    }
-  }, 1200 + Math.random() * 2500);
-}
-
 function addChatMessage(sender, message) {
   if (!chatMessages) return;
   const chatMessage = document.createElement('div');
@@ -6580,6 +6554,19 @@ function updateSpectatorStatus() {
   setSpectatorStatus(p ? `Spectating ${p.name}` : 'Spectating…');
 }
 
+// Hard-stop the spectator video - call whenever the view should go back to
+// the board cam (turn changed, panel hidden, minigame opened, etc.)
+function stopSpectatorVideo() {
+  const v = document.getElementById('spectatorVideo');
+  if (v) {
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    v.style.display = 'none';
+  }
+  window.__spectatorVideoIdx = undefined;
+}
+
 // Play a landed tile's videos inside the spectator box (what the player
 // would have watched on their screen), then hand the view back to the cam
 function spectatorPlayTileVideos(position, playerIndex) {
@@ -6610,9 +6597,7 @@ function spectatorPlayTileVideos(position, playerIndex) {
   let i = 0;
   const playNext = () => {
     if (i >= videos.length) {
-      v.style.display = 'none';
-      v.removeAttribute('src');
-      v.load();
+      stopSpectatorVideo();
       return;
     }
     v.src = videos[i++];
@@ -6621,6 +6606,7 @@ function spectatorPlayTileVideos(position, playerIndex) {
   v.onended = playNext;
   v.onerror = playNext;
   v.style.display = 'block';
+  window.__spectatorVideoIdx = specIdx;
   playNext();
 }
 
@@ -6633,7 +6619,12 @@ function updateSpectatorPanel() {
   if (show) {
     initSpectatorRenderer();
     updateSpectatorStatus();
+    // Kill any video that belonged to the previous spectated player
+    if (window.__spectatorVideoIdx !== undefined && window.__spectatorVideoIdx !== getSpectatedPlayerIndex()) {
+      stopSpectatorVideo();
+    }
   } else {
+    stopSpectatorVideo();
     hideSpectatorGame();
   }
 }
@@ -6665,6 +6656,7 @@ function resizeSpectator() {
 function showSpectatorGame(gameType, playerIndex) {
   const wrap = document.getElementById('spectatorGame');
   if (!wrap) return;
+  stopSpectatorVideo();
   hideSpectatorGame();
 
   const gamePath = SPECTATOR_GAME_PATHS[gameType] || SPECTATOR_GAME_PATHS['blackjack'];
@@ -8126,7 +8118,6 @@ if (sendChatBtn && chatInput) {
     if (message) {
       addChatMessage('You', message);
       chatInput.value = '';
-      maybeAiChatReply();
 
       // Send chat message to all players in multiplayer mode
       // (guests send to host who relays; host sends to every guest)
