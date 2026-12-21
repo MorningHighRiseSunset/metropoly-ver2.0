@@ -5298,6 +5298,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
           animatePlayerMovement(rollingPlayerIndex, moveFromPosition, newPosition, () => {
             currentPlayer.position = newPosition;
             console.log(`${currentPlayer.name} completed movement to position ${newPosition}`);
+            switchAnimation(rollingPlayerIndex, 'idle');
 
             // In multiplayer mode, broadcast movement to all players
             broadcastPlayerMove(rollingPlayerIndex, moveFromPosition, newPosition);
@@ -5368,6 +5369,7 @@ function startDicePhysics(rollingPlayerIndex, rollingPlayer, thisRollId) {
         animatePlayerMovement(rollingPlayerIndex, moveFromPosition, newPosition, () => {
           currentPlayer.position = newPosition;
           console.log(`${currentPlayer.name} completed movement to position ${newPosition}`);
+          switchAnimation(rollingPlayerIndex, 'idle');
           broadcastPlayerMove(rollingPlayerIndex, moveFromPosition, newPosition);
           handleLanding(currentPlayer, newPosition, false);
         }, false);
@@ -5444,6 +5446,7 @@ window.forceDiceRoll = function(dice1, dice2, playerIndex = null) {
     animatePlayerMovement(intendedPlayerIndex, intendedPlayer.position, newPosition, () => {
       intendedPlayer.position = newPosition;
       console.log(`${intendedPlayer.name} completed movement to position ${newPosition}`);
+      switchAnimation(intendedPlayerIndex, 'idle');
       handleLanding(intendedPlayer, newPosition, false);
     }, false);
   }
@@ -5770,6 +5773,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
       switchAnimation(playerIndex, 'walk');
       animatePlayerMovement(playerIndex, oldPosition, newPosition, () => {
         player.position = newPosition;
+        switchAnimation(playerIndex, 'idle');
         broadcastPlayerMove(playerIndex, oldPosition, newPosition);
         addAIMove(player.name, `${message} (position ${newPosition})`);
         handleLanding(player, newPosition, canRollAgain);
@@ -5802,6 +5806,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
       switchAnimation(playerIndex, 'walk');
       animatePlayerMovement(playerIndex, oldPositionNearest, nearestPosition, () => {
         player.position = nearestPosition;
+        switchAnimation(playerIndex, 'idle');
         broadcastPlayerMove(playerIndex, oldPositionNearest, nearestPosition);
         addAIMove(player.name, `${message} (position ${nearestPosition})`);
         handleLanding(player, nearestPosition, canRollAgain);
@@ -5847,6 +5852,7 @@ function executeCardAction(card, player, playerIndex, canRollAgain = false) {
       switchAnimation(playerIndex, 'walk');
       animatePlayerMovement(playerIndex, goBackFrom, backPosition, () => {
         player.position = backPosition;
+        switchAnimation(playerIndex, 'idle');
         broadcastPlayerMove(playerIndex, goBackFrom, backPosition);
         addAIMove(player.name, message);
         handleLanding(player, backPosition);
@@ -6870,6 +6876,7 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       switchAnimation(gameState.currentPlayerIndex, 'walk');
       animatePlayerMovement(gameState.currentPlayerIndex, oldPosition, newPosition, () => {
         currentPlayer.position = newPosition;
+        switchAnimation(gameState.currentPlayerIndex, 'idle');
         broadcastPlayerMove(gameState.currentPlayerIndex, oldPosition, newPosition);
         handleLanding(currentPlayer, newPosition, canRollAgain);
       }, useReverse); // Use reverse if it's shorter
@@ -6900,6 +6907,7 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       switchAnimation(gameState.currentPlayerIndex, 'walk');
       animatePlayerMovement(gameState.currentPlayerIndex, oldPositionNearest, nearestPosition, () => {
         currentPlayer.position = nearestPosition;
+        switchAnimation(gameState.currentPlayerIndex, 'idle');
         broadcastPlayerMove(gameState.currentPlayerIndex, oldPositionNearest, nearestPosition);
         handleLanding(currentPlayer, nearestPosition, canRollAgain);
       }, false);
@@ -6959,6 +6967,7 @@ document.getElementById('cardOkBtn').addEventListener('click', () => {
       switchAnimation(gameState.currentPlayerIndex, 'walk');
       animatePlayerMovement(gameState.currentPlayerIndex, goBackFrom, backPosition, () => {
         currentPlayer.position = backPosition;
+        switchAnimation(gameState.currentPlayerIndex, 'idle');
         broadcastPlayerMove(gameState.currentPlayerIndex, goBackFrom, backPosition);
         handleLanding(currentPlayer, backPosition, canRollAgain);
       }, true); // true = reverse direction
