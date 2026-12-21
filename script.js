@@ -6300,13 +6300,18 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   // console.log(`[CASINO DEBUG] Player balance: ${currentPlayer?.money}`);
 
   // Mirror the minigame in the spectator view for everyone watching
+  // Only show spectator game if this is NOT the human player's turn (human gets full overlay)
   let specIdx = gameState.currentPlayerIndex;
   if (gameState.isFakeGame) {
     const humanIdx = gameState.players.findIndex(p => p.isHuman);
     if (humanIdx !== -1) specIdx = humanIdx;
   }
-  showSpectatorGame(gameType, specIdx);
-  sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex: specIdx });
+  // Only show in spectator panel if the current player is NOT the human player
+  const shouldShowInSpectator = gameState.isFakeGame ? (specIdx !== gameState.currentPlayerIndex) : (specIdx !== gameState.myPlayerIndex);
+  if (shouldShowInSpectator) {
+    showSpectatorGame(gameType, specIdx);
+    sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex: specIdx });
+  }
 
   // Create casino game overlay
   const casinoOverlay = document.createElement('div');

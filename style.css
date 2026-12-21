@@ -3182,7 +3182,13 @@ body {
 }
 
 /* Sidebar must scroll so video chat is never clipped */
-.players-sidebar { overflow-y: auto; }
+.players-sidebar {
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+}
+.players-sidebar::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
 
 @media (max-width: 768px) {
   .lobby-burger { display: block; }
