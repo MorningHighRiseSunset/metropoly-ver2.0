@@ -6680,6 +6680,10 @@ function showSpectatorGame(gameType, playerIndex) {
     setTimeout(() => {
       try {
         const win = iframe.contentWindow;
+        // Add iframe-mode class to body for spectator detection
+        if (win.document && win.document.body) {
+          win.document.body.classList.add('iframe-mode');
+        }
         const balance = player ? player.money : 2500;
         const noop = () => {};
         if (gameType === 'blackjack' && win.initBlackjackMinigame) win.initBlackjackMinigame(iframe, balance, noop);
@@ -6733,8 +6737,20 @@ function startSpectatorDriver(gameType, iframe) {
 
       switch (gameType) {
         case 'craps':
-          if (Math.random() < 0.4) clickRandom('.betting-area');
-          click('#rollBtn');
+          // Place multiple bets to ensure at least one lands
+          for (let i = 0; i < 5; i++) clickRandom('.betting-area');
+          // Wait longer for bets to register and SVG to load
+          setTimeout(() => {
+            // Check if any bets were placed by checking the total bet display
+            const totalBetEl = doc.querySelector('#totalBet');
+            if (totalBetEl && parseInt(totalBetEl.textContent) > 0) {
+              click('#rollBtn');
+            } else {
+              // Try placing bets again if none registered
+              for (let i = 0; i < 5; i++) clickRandom('.betting-area');
+              setTimeout(() => click('#rollBtn'), 300);
+            }
+          }, 500);
           break;
         case 'roulette':
           if (Math.random() < 0.5) clickRandom('[data-bet]');

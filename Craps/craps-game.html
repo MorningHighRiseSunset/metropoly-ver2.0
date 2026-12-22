@@ -1303,7 +1303,12 @@ function roll3DDicePhysics(onComplete) {
             const hasWager = Object.keys(bets).some(k => !k.includes('_lastChip') && bets[k] > 0);
             if (isRolling || !hasWager) {
                 if (!hasWager) {
-                    alert('Place a bet first');
+                    // Don't show alert in spectator mode (iframe mode)
+                    if (!document.body.classList.contains('iframe-mode')) {
+                        alert('Place a bet first');
+                    } else {
+                        console.warn('[CRAPS] No bet placed, skipping roll in spectator mode');
+                    }
                 }
                 return;
             }
