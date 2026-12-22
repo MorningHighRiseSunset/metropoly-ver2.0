@@ -7528,14 +7528,12 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 function isCurrentPlayerAllowedToInteract() {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
-  // In fake games, always allow the human player to interact
-  // The human player is the one actually playing, regardless of whose turn it is
+  // In fake games, only allow interaction if it's the human player's turn
   if (gameState.isFakeGame) {
     const humanPlayer = gameState.players.find(p => p.isHuman);
-    if (humanPlayer) {
+    if (humanPlayer && currentPlayer === humanPlayer) {
       return true;
     }
-    console.error('Security: No human player found in fake game');
     return false;
   }
 
