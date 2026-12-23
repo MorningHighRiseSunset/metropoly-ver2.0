@@ -5678,31 +5678,30 @@ function handleLanding(player, position, canRollAgain = false) {
       }
     }
   } else if (tile.type === 'tax') {
-    if (!player.isAI) {
-      showTaxUI(tile, player, canRollAgain);
-    } else {
-      player.money -= tile.amount;
-      console.log(`${player.name} paid $${tile.amount}`);
-      addAIMove(player.name, `paid $${tile.amount} ${tile.name}`);
-      updatePlayerMoney();
-      checkGameEnd();
-      endTurn();
+    // Auto-pay tax without popup
+    let amount;
+    if (tile.type === 'tax') {
+      amount = tile.amount;
+    } else if (tile.type === 'utility') {
+      amount = tile.rent && tile.rent.length > 0 ? tile.rent[0] : Math.floor(tile.price * 0.1);
     }
+    player.money -= amount;
+    console.log(`${player.name} paid $${amount} ${tile.name}`);
+    addAIMove(player.name, `paid $${amount} ${tile.name}`);
+    updatePlayerMoney();
+    checkGameEnd();
+    endTurn();
   } else if (tile.type === 'chance' || tile.type === 'community-chest') {
-    // Show chance/community card UI
-    if (!player.isAI) {
-      showCardUI(tile, canRollAgain);
-    } else {
-      // AI draws and executes a random card
-      const cardDeck = tile.type === 'chance' ? chanceCards : communityChestCards;
-      const randomCard = cardDeck[Math.floor(Math.random() * cardDeck.length)];
+    // Auto-execute card without popup
+    const cardDeck = tile.type === 'chance' ? chanceCards : communityChestCards;
+    const randomCard = cardDeck[Math.floor(Math.random() * cardDeck.length)];
 
-      console.log(`${player.name} drew a ${tile.type} card: ${randomCard.message}`);
+    console.log(`${player.name} drew a ${tile.type} card: ${randomCard.message}`);
 
-      // Execute card action for AI (which will add the specific action to moves)
-      const playerIndex = gameState.players.findIndex(p => p === player);
-      executeCardAction(randomCard, player, playerIndex, canRollAgain);
-    }
+    // Execute card action directly
+    const playerIndex = gameState.players.findIndex(p => p === player);
+    executeCardAction(randomCard, player, playerIndex, canRollAgain);
+  }
   } else {
     // Other tile types (corners like GO, Free Parking, etc.)
     addAIMove(player.name, `landed on ${tile.name}`);
