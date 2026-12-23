@@ -7544,19 +7544,15 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
 function isCurrentPlayerAllowedToInteract() {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
-  // In fake games, only allow interaction if it's the human player's turn
-  if (gameState.isFakeGame) {
-    const humanPlayer = gameState.players.find(p => p.isHuman);
-    if (humanPlayer && currentPlayer === humanPlayer) {
-      return true;
-    }
+  // Don't allow AI interaction at all - AI should auto-execute without UI
+  if (currentPlayer.isAI) {
     return false;
   }
 
-  // Don't allow AI interaction in normal games
-  if (currentPlayer.isAI) {
-    console.error(`Security: ${currentPlayer.name} attempted to interact with UI`);
-    return false;
+  // In fake games, allow human player to interact regardless of whose turn it is
+  // (since the human is controlling the game)
+  if (gameState.isFakeGame) {
+    return true;
   }
 
   // In multiplayer mode, ensure it's the local player's turn
