@@ -5726,7 +5726,6 @@ function handleLanding(player, position, canRollAgain = false) {
     // Execute card action directly
     const playerIndex = gameState.players.findIndex(p => p === player);
     executeCardAction(randomCard, player, playerIndex, canRollAgain);
-  }
   } else {
     // Other tile types (corners like GO, Free Parking, etc.)
     addAIMove(player.name, `landed on ${tile.name}`);
