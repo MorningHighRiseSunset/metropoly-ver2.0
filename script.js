@@ -1186,7 +1186,7 @@ const joinTokenOverlay = document.getElementById('joinTokenOverlay');
 const joinTokenGrid = document.getElementById('joinTokenGrid');
 const joinTokenCancelBtn = document.getElementById('joinTokenCancelBtn');
 const gamesProgressBtn = document.getElementById('gamesProgressBtn');
-const gamesProgressOverlay = document.getElementById('gamesProgressOverlay');
+let gamesProgressOverlay = null;
 const gamesProgressCloseBtn = document.getElementById('gamesProgressCloseBtn');
 const addAiBtn = document.getElementById('addAiBtn');
 const aiCount = document.getElementById('aiCount');
@@ -1567,7 +1567,7 @@ if (joinTokenGrid) {
 
       // Hide overlays
       joinTokenOverlay.style.display = 'none';
-      gamesProgressOverlay.style.display = 'none';
+      if (gamesProgressOverlay) gamesProgressOverlay.style.display = 'none';
 
       // Join the fake game
       joinFakeGame(token, model);
@@ -1680,7 +1680,7 @@ function joinFakeGame(selectedToken, selectedModel) {
 function showJoinedLobby() {
   // Hide main lobby overlay
   document.getElementById('lobbyOverlay').style.display = 'none';
-  gamesProgressOverlay.style.display = 'none';
+  if (gamesProgressOverlay) gamesProgressOverlay.style.display = 'none';
 
   // Show joined lobby overlay
   const joinedLobbyOverlay = document.getElementById('joinedLobbyOverlay');
@@ -1940,10 +1940,17 @@ let gamesDirectory = [];
 let gamesRendered = 0;
 let gamesLoadingMore = false;
 
-// Initialize gamesListEl when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
+// Initialize gamesListEl - check immediately and on DOM ready
+function initGamesListEl() {
   gamesListEl = document.getElementById('gamesList');
-});
+  gamesProgressOverlay = document.getElementById('gamesProgressOverlay');
+  initGamesScrollContainer();
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initGamesListEl);
+} else {
+  initGamesListEl();
+}
 
 function renderGameItem(lobby) {
   const item = document.createElement('div');
@@ -2017,39 +2024,42 @@ function ensureGamesListLoader() {
 
 // Infinite-scroll style lazy loading: near the bottom, show a brief 3-dot
 // loader, then append the next batch of lobbies.
-const gamesScrollContainer = gamesProgressOverlay
-  ? gamesProgressOverlay.querySelector('.games-progress-container')
-  : null;
-if (gamesScrollContainer) {
-  gamesScrollContainer.addEventListener('scroll', () => {
-    if (gamesLoadingMore || gamesRendered >= gamesDirectory.length) return;
-    const nearBottom = gamesScrollContainer.scrollTop + gamesScrollContainer.clientHeight
-      >= gamesScrollContainer.scrollHeight - 40;
-    if (!nearBottom) return;
+let gamesScrollContainer = null;
+function initGamesScrollContainer() {
+  if (gamesProgressOverlay) {
+    gamesScrollContainer = gamesProgressOverlay.querySelector('.games-progress-container');
+    if (gamesScrollContainer) {
+      gamesScrollContainer.addEventListener('scroll', () => {
+        if (gamesLoadingMore || gamesRendered >= gamesDirectory.length) return;
+        const nearBottom = gamesScrollContainer.scrollTop + gamesScrollContainer.clientHeight
+          >= gamesScrollContainer.scrollHeight - 40;
+        if (!nearBottom) return;
 
-    gamesLoadingMore = true;
-    gamesListEl.appendChild(ensureGamesListLoader());
-    setTimeout(() => {
-      const loader = document.getElementById('gamesListLoader');
-      if (loader) loader.remove();
-      appendGamesBatch();
-      gamesLoadingMore = false;
-    }, GAMES_LOAD_DELAY_MS);
-  });
+        gamesLoadingMore = true;
+        if (gamesListEl) gamesListEl.appendChild(ensureGamesListLoader());
+        setTimeout(() => {
+          const loader = document.getElementById('gamesListLoader');
+          if (loader) loader.remove();
+          appendGamesBatch();
+          gamesLoadingMore = false;
+        }, GAMES_LOAD_DELAY_MS);
+      });
+    }
+  }
 }
 
 // Games in Progress button
 if (gamesProgressBtn) {
   gamesProgressBtn.addEventListener('click', () => {
     renderGamesProgress();
-    gamesProgressOverlay.style.display = 'flex';
+    if (gamesProgressOverlay) gamesProgressOverlay.style.display = 'flex';
   });
 }
 
 // Close games progress overlay
 if (gamesProgressCloseBtn) {
   gamesProgressCloseBtn.addEventListener('click', () => {
-    gamesProgressOverlay.style.display = 'none';
+    if (gamesProgressOverlay) gamesProgressOverlay.style.display = 'none';
   });
 }
 
