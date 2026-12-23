@@ -1935,10 +1935,15 @@ function generateLobbyDirectory() {
   return lobbies;
 }
 
-const gamesListEl = document.getElementById('gamesList');
+let gamesListEl = null;
 let gamesDirectory = [];
 let gamesRendered = 0;
 let gamesLoadingMore = false;
+
+// Initialize gamesListEl when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+  gamesListEl = document.getElementById('gamesList');
+});
 
 function renderGameItem(lobby) {
   const item = document.createElement('div');
@@ -1971,6 +1976,11 @@ function renderGameItem(lobby) {
 }
 
 function appendGamesBatch() {
+  gamesListEl = document.getElementById('gamesList');
+  if (!gamesListEl) {
+    console.error('gamesList element not found in appendGamesBatch');
+    return;
+  }
   const end = Math.min(gamesRendered + GAMES_PAGE_SIZE, gamesDirectory.length);
   const frag = document.createDocumentFragment();
   for (; gamesRendered < end; gamesRendered++) {
@@ -1981,6 +1991,11 @@ function appendGamesBatch() {
 }
 
 function renderGamesProgress() {
+  gamesListEl = document.getElementById('gamesList');
+  if (!gamesListEl) {
+    console.error('gamesList element not found');
+    return;
+  }
   gamesDirectory = generateLobbyDirectory();
   gamesRendered = 0;
   gamesListEl.innerHTML = '';
