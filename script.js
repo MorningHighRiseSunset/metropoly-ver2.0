@@ -2078,6 +2078,7 @@ let helicopter2Visible = false;
 let helicopter2NextSpawnTime = 0;
 let helicopter2Direction = -1; // Left direction
 let activeHelicopter = 1; // 1 or 2
+let lobbyHelicopterFrame = 0; // Frame counter for throttled rendering
 
 function initLobbyHelicopter() {
   if (lobbyHelicopterInitialized) return;
@@ -2100,7 +2101,7 @@ function initLobbyHelicopter() {
   // Renderer
   lobbyHelicopterRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   lobbyHelicopterRenderer.setSize(width, height);
-  lobbyHelicopterRenderer.setPixelRatio(window.devicePixelRatio);
+  lobbyHelicopterRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   container.appendChild(lobbyHelicopterRenderer.domElement);
 
   // Lights
@@ -2245,7 +2246,11 @@ function animateLobbyHelicopter() {
     }
   }
 
-  lobbyHelicopterRenderer.render(lobbyHelicopterScene, lobbyHelicopterCamera);
+  // Render at ~30fps instead of full refresh rate to reduce GPU/CPU load
+  lobbyHelicopterFrame++;
+  if (lobbyHelicopterFrame % 2 === 0) {
+    lobbyHelicopterRenderer.render(lobbyHelicopterScene, lobbyHelicopterCamera);
+  }
 }
 
 function removeLobbyHelicopter() {
@@ -5089,6 +5094,11 @@ function animateThreeJS() {
 }
 
 function onWindowResize() {
+  if (lobbyHelicopterRenderer && lobbyHelicopterCamera) {
+    lobbyHelicopterCamera.aspect = window.innerWidth / window.innerHeight;
+    lobbyHelicopterCamera.updateProjectionMatrix();
+    lobbyHelicopterRenderer.setSize(window.innerWidth, window.innerHeight);
+  }
   if (!threeCamera || !threeRenderer) return;
   threeCamera.aspect = window.innerWidth / window.innerHeight;
   // Adjust FOV and camera height based on mobile/desktop
