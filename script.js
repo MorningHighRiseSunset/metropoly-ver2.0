@@ -5581,8 +5581,8 @@ function handleLanding(player, position, canRollAgain = false) {
           
           // If it's a casino property, AI plays the game
           if (tile.isCasino && tile.casinoGame && !tile.disableCasino) {
-            launchAICasinoGame(tile.casinoGame, tile, player, () => {
-              const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
+            launchAICasinoGame(tile.casinoGame, tile, player, (outcome) => {
+              outcome = outcome || simulateAICasinoOutcome(player, tile.casinoGame);
               player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
               addAIMove(player.name, `bought ${tile.name} for $${tile.price}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
               updatePlayerMoney();
@@ -5622,11 +5622,13 @@ function handleLanding(player, position, canRollAgain = false) {
       } else {
         // AI pays rent
         if (tile.isCasino && tile.casinoGame && !tile.disableCasino) {
-          launchAICasinoGame(tile.casinoGame, tile, player, () => {
-            player.money -= rent;
+          launchAICasinoGame(tile.casinoGame, tile, player, (outcome) => {
+            outcome = outcome || simulateAICasinoOutcome(player, tile.casinoGame);
+            player.money = Math.round(Math.max(0, player.money + outcome.net - rent) * 100) / 100;
             owner.money += rent;
-            console.log(`${player.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
-            addAIMove(player.name, `paid $${rent} rent to ${owner.name} for ${tile.name}`);
+            console.log(`${player.name} played ${tile.casinoGame} then paid $${rent} rent to ${owner.name} for ${tile.name}`);
+            addAIMove(player.name, `paid $${rent} rent to ${owner.name} for ${tile.name}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
+            addAIMove(owner.name, `collected $${rent} rent from ${player.name} for ${tile.name}`);
             updatePlayerMoney();
             updatePlayersList();
             checkGameEnd();
@@ -5638,6 +5640,7 @@ function handleLanding(player, position, canRollAgain = false) {
           owner.money += rent;
           console.log(`${player.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
           addAIMove(player.name, `paid $${rent} rent to ${owner.name} for ${tile.name}`);
+          addAIMove(owner.name, `collected $${rent} rent from ${player.name} for ${tile.name}`);
           updatePlayerMoney();
           updatePlayersList();
           checkGameEnd();
@@ -5651,10 +5654,10 @@ function handleLanding(player, position, canRollAgain = false) {
           launchCasinoGame(tile.casinoGame, tile, canRollAgain);
         } else {
           // AI plays casino game
-          launchAICasinoGame(tile.casinoGame, tile, player, () => {
-            const outcome = simulateAICasinoOutcome(player, tile.casinoGame);
+          launchAICasinoGame(tile.casinoGame, tile, player, (outcome) => {
+            outcome = outcome || simulateAICasinoOutcome(player, tile.casinoGame);
             player.money = Math.round(Math.max(0, player.money + outcome.net) * 100) / 100;
-            addAIMove(player.name, describeAICasinoOutcome(outcome, tile.casinoGame));
+            addAIMove(player.name, `played ${tile.name}, ${describeAICasinoOutcome(outcome, tile.casinoGame)}`);
             updatePlayerMoney();
             checkGameEnd();
             endTurn();
@@ -6432,9 +6435,6 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
           });
           syncMultiplayerMoney();
           console.log(`[CASINO SYNC] iframe balance $${newBalance} -> ${playerToUpdate.name} money $${before} -> $${playerToUpdate.money}`);
-          if (before !== playerToUpdate.money) {
-            addAIMove(playerToUpdate.name, `${gameLabel} balance → $${Math.round(playerToUpdate.money)}`);
-          }
           updatePlayerMoney();
           updatePlayersList();
         }
@@ -6446,6 +6446,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       // In fake games, use the human player's balance instead of current player's balance
       const playerForBalance = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
       const initialBalance = playerForBalance ? playerForBalance.money : currentPlayer.money;
+      window.__casinoStartBalance = initialBalance;
       addAIMove(playerForBalance ? playerForBalance.name : currentPlayer.name, `played ${gameLabel} — started with $${Math.round(initialBalance)}`);
 
       // console.log(`[CASINO DEBUG] Attempting to initialize ${gameType} minigame with balance: ${initialBalance}`);
@@ -6516,7 +6517,20 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
 
     const closingPlayer = gameState.isFakeGame ? gameState.players.find(p => p.isHuman) : currentPlayer;
     if (closingPlayer) {
-      addAIMove(closingPlayer.name, `finished ${gameLabel} — balance $${Math.round(closingPlayer.money)}`);
+      const startBal = Number.isFinite(window.__casinoStartBalance) ? window.__casinoStartBalance : null;
+      const delta = startBal !== null ? Math.round((closingPlayer.money - startBal) * 100) / 100 : null;
+      let outcomeText;
+      if (delta === null) {
+        outcomeText = `finished ${gameLabel} — balance $${Math.round(closingPlayer.money)}`;
+      } else if (delta > 0) {
+        outcomeText = `won $${delta} at ${gameLabel}`;
+      } else if (delta < 0) {
+        outcomeText = `lost $${Math.abs(delta)} at ${gameLabel}`;
+      } else {
+        outcomeText = `broke even at ${gameLabel}`;
+      }
+      addAIMove(closingPlayer.name, outcomeText);
+      window.__casinoStartBalance = null;
     }
 
     document.body.removeChild(casinoOverlay);
@@ -6747,6 +6761,62 @@ function hideSpectatorGame() {
   updateSpectatorStatus();
 }
 
+// Single auto-play step shared by the spectator driver and the fake-game
+// fullscreen minigame. Clicks whatever the current game phase needs.
+function runCasinoAutoStep(gameType, doc) {
+  const click = (sel) => {
+    const el = doc.querySelector(sel);
+    if (el && !el.disabled) { el.click(); return true; }
+    return false;
+  };
+  const clickRandom = (sel) => {
+    const els = doc.querySelectorAll(sel);
+    if (els.length) {
+      const el = els[Math.floor(Math.random() * els.length)];
+      if (el && !el.disabled) el.click();
+    }
+  };
+
+  switch (gameType) {
+    case 'craps':
+      // Place multiple bets to ensure at least one lands
+      for (let i = 0; i < 5; i++) clickRandom('.betting-area');
+      // Wait longer for bets to register and SVG to load
+      setTimeout(() => {
+        // Check if any bets were placed by checking the total bet display
+        const totalBetEl = doc.querySelector('#totalBet');
+        if (totalBetEl && parseInt(totalBetEl.textContent) > 0) {
+          click('#rollBtn');
+        } else {
+          // Try placing bets again if none registered
+          for (let i = 0; i < 5; i++) clickRandom('.betting-area');
+          setTimeout(() => click('#rollBtn'), 300);
+        }
+      }, 500);
+      break;
+    case 'roulette':
+      if (Math.random() < 0.5) clickRandom('[data-bet]');
+      click('#spinBtn');
+      break;
+    case 'slots':
+      click('#spin-btn');
+      break;
+    case 'baccarat':
+      click('#deal');
+      break;
+    case 'blackjack':
+      if (click('#btn-deal')) break;
+      if (Math.random() < 0.6) click('#btn-hit');
+      else click('#btn-stand');
+      break;
+    case 'poker':
+      click('#btn');
+      break;
+    default:
+      break;
+  }
+}
+
 // Lightweight auto-player so the minigame visibly plays itself in the
 // spectator box. Money is still resolved by simulateAICasinoOutcome.
 function startSpectatorDriver(gameType, iframe) {
@@ -6755,65 +6825,142 @@ function startSpectatorDriver(gameType, iframe) {
     try {
       const doc = iframe.contentDocument;
       if (!doc) return;
-      const click = (sel) => {
-        const el = doc.querySelector(sel);
-        if (el && !el.disabled) { el.click(); return true; }
-        return false;
-      };
-      const clickRandom = (sel) => {
-        const els = doc.querySelectorAll(sel);
-        if (els.length) {
-          const el = els[Math.floor(Math.random() * els.length)];
-          if (el && !el.disabled) el.click();
-        }
-      };
-
-      switch (gameType) {
-        case 'craps':
-          // Place multiple bets to ensure at least one lands
-          for (let i = 0; i < 5; i++) clickRandom('.betting-area');
-          // Wait longer for bets to register and SVG to load
-          setTimeout(() => {
-            // Check if any bets were placed by checking the total bet display
-            const totalBetEl = doc.querySelector('#totalBet');
-            if (totalBetEl && parseInt(totalBetEl.textContent) > 0) {
-              click('#rollBtn');
-            } else {
-              // Try placing bets again if none registered
-              for (let i = 0; i < 5; i++) clickRandom('.betting-area');
-              setTimeout(() => click('#rollBtn'), 300);
-            }
-          }, 500);
-          break;
-        case 'roulette':
-          if (Math.random() < 0.5) clickRandom('[data-bet]');
-          click('#spinBtn');
-          break;
-        case 'slots':
-          click('#spin-btn');
-          break;
-        case 'baccarat':
-          click('#deal');
-          break;
-        case 'blackjack':
-          if (click('#btn-deal')) break;
-          if (Math.random() < 0.6) click('#btn-hit');
-          else click('#btn-stand');
-          break;
-        case 'poker':
-          click('#btn');
-          break;
-        default:
-          break;
-      }
+      runCasinoAutoStep(gameType, doc);
     } catch (e) { /* iframe not ready */ }
   }, 2400);
+}
+
+// Realistic per-game auto-play durations (ms) - long enough for several
+// visible moves/rounds, like a real player would take
+const AUTO_CASINO_DURATIONS = {
+  craps: 24000,
+  roulette: 16000,
+  slots: 12000,
+  baccarat: 18000,
+  blackjack: 20000,
+  poker: 20000
+};
+
+// Launch a casino minigame for a fake/AI player in a fake game: the real
+// fullscreen minigame opens and plays itself move-by-move, then closes and
+// reports the ACTUAL balance result (not a simulation) via callback(outcome).
+function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
+  const gamePaths = {
+    'baccarat': 'Baccarat/index.html',
+    'blackjack': 'Blackjack/blackjack.html',
+    'poker': 'PokerFP/poker.html',
+    'roulette': 'Roulette/index.html',
+    'craps': 'Craps/craps-game.html',
+    'slots': 'slotMachine/slot-machine.html'
+  };
+  const gamePath = gamePaths[gameType] || gamePaths['blackjack'];
+  const gameLabel = gameType.charAt(0).toUpperCase() + gameType.slice(1);
+  const startBalance = player.money;
+
+  const casinoOverlay = document.createElement('div');
+  casinoOverlay.className = 'casino-overlay';
+  casinoOverlay.id = 'casinoOverlay';
+  casinoOverlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3000;
+  `;
+
+  casinoOverlay.innerHTML = `
+    <div class="casino-container" style="width: 95%; height: 95%; max-width: 1400px; position: relative;">
+      <div style="position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600;">${player.name} is playing ${gameLabel}…</div>
+      <button id="closeCasinoBtn" style="position: absolute; top: 10px; right: 10px; z-index: 10; padding: 10px 15px; background: #4a9eff; border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 18px; font-weight: bold; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">✕</button>
+      <iframe id="casinoFrame" src="${gamePath}" style="width: 100%; height: 100%; border: none; border-radius: 0;"></iframe>
+    </div>
+  `;
+
+  document.body.appendChild(casinoOverlay);
+  window.casinoGameOpen = true;
+
+  let finished = false;
+  let autoDriver = null;
+  let latestBalance = null;
+
+  function finishAutoGame() {
+    if (finished) return;
+    finished = true;
+    if (autoDriver) { clearInterval(autoDriver); autoDriver = null; }
+
+    const iframe = document.getElementById('casinoFrame');
+    const iframeWin = iframe ? iframe.contentWindow : null;
+    const reported = iframeWin && Number.isFinite(iframeWin.__casinoBalance)
+      ? iframeWin.__casinoBalance
+      : (Number.isFinite(latestBalance) ? latestBalance : null);
+
+    let outcome;
+    if (reported !== null) {
+      const finalMoney = Math.max(0, Math.round(reported * 100) / 100);
+      const net = Math.round((finalMoney - startBalance) * 100) / 100;
+      outcome = { bet: Math.min(startBalance, Math.abs(net)) || startBalance, net, won: net > 0, gameType };
+    } else {
+      // Iframe never reported a balance - fall back to simulation
+      outcome = simulateAICasinoOutcome(player, gameType);
+      outcome.gameType = gameType;
+    }
+
+    if (casinoOverlay.parentNode) casinoOverlay.parentNode.removeChild(casinoOverlay);
+    window.casinoGameOpen = false;
+    if (callback) callback(outcome);
+  }
+
+  const iframe = document.getElementById('casinoFrame');
+  iframe.onload = () => {
+    setTimeout(() => {
+      try {
+        const iframeWindow = iframe.contentWindow;
+        const balanceCallback = (total) => { latestBalance = total; };
+        if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) iframeWindow.initBlackjackMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'poker' && iframeWindow.initPokerMinigame) iframeWindow.initPokerMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'roulette' && iframeWindow.initRouletteMinigame) iframeWindow.initRouletteMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'craps' && iframeWindow.initCrapsMinigame) iframeWindow.initCrapsMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'slots' && iframeWindow.initSlotsMinigame) iframeWindow.initSlotsMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) iframeWindow.initBaccaratMinigame(iframe, startBalance, balanceCallback);
+        else iframeWindow.postMessage({ type: 'SET_BALANCE', balance: startBalance }, '*');
+      } catch (e) {
+        console.error('[AUTO CASINO] Init error:', e);
+      }
+
+      // Auto-play move-by-move until the game duration elapses
+      autoDriver = setInterval(() => {
+        try {
+          const doc = iframe.contentDocument;
+          if (doc) runCasinoAutoStep(gameType, doc);
+        } catch (e) { /* iframe not ready */ }
+      }, 2600);
+    }, 150);
+  };
+
+  // Let the user skip ahead - resolves with whatever balance was reported
+  document.getElementById('closeCasinoBtn').addEventListener('click', finishAutoGame);
+
+  const duration = (AUTO_CASINO_DURATIONS[gameType] || 16000) + Math.random() * 4000;
+  setTimeout(finishAutoGame, duration);
 }
 
 // Launch casino game for AI players - outcome is simulated while the
 // spectator panel shows the real minigame playing itself
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
+
+  // In fake games, fake players get the real fullscreen minigame auto-playing
+  // move-by-move, and the outcome comes from the game's actual balance
+  if (gameState.isFakeGame) {
+    launchAutoPlayCasinoGame(gameType, tile, player, callback);
+    return;
+  }
+
   const playerIndex = gameState.players.indexOf(player);
   // Only show the game if this is the spectated player
   if (playerIndex === getSpectatedPlayerIndex()) {
@@ -6851,10 +6998,12 @@ function simulateAICasinoOutcome(player, gameType) {
 }
 
 function describeAICasinoOutcome(outcome, gameType) {
-  if (outcome.bet <= 0) return `had no money to bet at ${gameType}`;
+  const label = gameType.charAt(0).toUpperCase() + gameType.slice(1);
+  if (outcome.bet <= 0) return `had no money to bet at ${label}`;
+  if (outcome.net === 0) return `broke even at ${label}`;
   return outcome.won
-    ? `won $${outcome.net} at ${gameType}`
-    : `lost $${Math.abs(outcome.net)} at ${gameType}`;
+    ? `won $${outcome.net} at ${label}`
+    : `lost $${Math.abs(outcome.net)} at ${label}`;
 }
 
 // Fake players talk trash (friendly trash) after a big casino win
@@ -7509,6 +7658,7 @@ function showRentPaymentUI(tile, owner, rent, canRollAgain = false) {
     syncMultiplayerMoney();
     console.log(`${playerPaying.name} paid $${rent} rent to ${owner.name} for ${tile.name}`);
     addAIMove(playerPaying.name, `paid $${rent} rent to ${owner.name} for ${tile.name}`);
+    addAIMove(owner.name, `collected $${rent} rent from ${playerPaying.name} for ${tile.name}`);
 
     // Clean up video and image
     const propertyVideo = document.getElementById('propertyVideo');
