@@ -6411,6 +6411,10 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
     setTimeout(() => {
       try {
         const iframeWindow = iframe.contentWindow;
+        // Compact iframe layout so the whole minigame fits the container
+        if (iframeWindow.document && iframeWindow.document.body) {
+          iframeWindow.document.body.classList.add('iframe-mode');
+        }
         // console.log(`[CASINO DEBUG] Got iframe window for ${gameType}`);
         // console.log(`[CASINO DEBUG] Available functions in iframe:`, Object.keys(iframeWindow).filter(key => key.includes('init')));
       
@@ -6920,6 +6924,10 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
     setTimeout(() => {
       try {
         const iframeWindow = iframe.contentWindow;
+        // Compact iframe layout so the whole minigame fits the container
+        if (iframeWindow.document && iframeWindow.document.body) {
+          iframeWindow.document.body.classList.add('iframe-mode');
+        }
         const balanceCallback = (total) => { latestBalance = total; };
         if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) iframeWindow.initBlackjackMinigame(iframe, startBalance, balanceCallback);
         else if (gameType === 'poker' && iframeWindow.initPokerMinigame) iframeWindow.initPokerMinigame(iframe, startBalance, balanceCallback);
