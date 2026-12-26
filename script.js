@@ -5135,7 +5135,7 @@ function getBoardViewportSize() {
 
 // Top-down camera height - on mobile, zooms in so the board fills the screen width
 function getTopDownCameraHeight() {
-  if (window.innerWidth > 768) return 9;
+  if (window.innerWidth > 768) return 7.5;
   const vp = getBoardViewportSize();
   const aspect = vp.w / Math.max(1, vp.h);
   const boardWidth = 9.4; // board base + rim, with margin so it doesn't touch screen edges
@@ -6556,7 +6556,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       } else if (delta < 0) {
         outcomeText = `lost $${Math.abs(delta)} at ${gameLabel}`;
       } else {
-        outcomeText = `broke even at ${gameLabel}`;
+        outcomeText = `broke even at ${gameLabel} (won $0)`;
       }
       addAIMove(closingPlayer.name, outcomeText);
       window.__casinoStartBalance = null;
@@ -6683,8 +6683,10 @@ function spectatorPlayTileVideos(position, playerIndex) {
     v.className = 'spectator-video';
     v.playsInline = true;
     v.volume = 0.6;
-    v.muted = false;
+    v.muted = true;
     box.appendChild(v);
+  } else {
+    v.muted = true;
   }
 
   v.onended = stopSpectatorVideo;
@@ -6753,6 +6755,8 @@ function showSpectatorGame(gameType, playerIndex) {
   const iframe = wrap.querySelector('iframe');
 
   iframe.onload = () => {
+    // Craps needs extra time to load SVG and betting areas before initialization
+    const initDelay = gameType === 'craps' ? 2000 : 150;
     setTimeout(() => {
       try {
         const win = iframe.contentWindow;
@@ -6773,7 +6777,7 @@ function showSpectatorGame(gameType, playerIndex) {
         console.warn('Spectator minigame init failed:', e);
       }
       startSpectatorDriver(gameType, iframe);
-    }, 150);
+    }, initDelay);
   };
 }
 
@@ -6850,13 +6854,19 @@ function runCasinoAutoStep(gameType, doc) {
 // spectator box. Money is still resolved by simulateAICasinoOutcome.
 function startSpectatorDriver(gameType, iframe) {
   if (spectatorGameDriver) clearInterval(spectatorGameDriver);
-  spectatorGameDriver = setInterval(() => {
-    try {
-      const doc = iframe.contentDocument;
-      if (!doc) return;
-      runCasinoAutoStep(gameType, doc);
-    } catch (e) { /* iframe not ready */ }
-  }, 2400);
+  
+  // Craps needs extra initial time to load SVG and betting areas
+  const initialDelay = gameType === 'craps' ? 3000 : 0;
+  
+  setTimeout(() => {
+    spectatorGameDriver = setInterval(() => {
+      try {
+        const doc = iframe.contentDocument;
+        if (!doc) return;
+        runCasinoAutoStep(gameType, doc);
+      } catch (e) { /* iframe not ready */ }
+    }, 2400);
+  }, initialDelay);
 }
 
 // Realistic per-game auto-play durations (ms) - long enough for several
@@ -6987,21 +6997,14 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
 
-  // In fake games, fake players get the real fullscreen minigame auto-playing
-  // move-by-move, and the outcome comes from the game's actual balance
-  if (gameState.isFakeGame) {
-    launchAutoPlayCasinoGame(gameType, tile, player, callback);
-    return;
-  }
-
   const playerIndex = gameState.players.indexOf(player);
   // Only show the game if this is the spectated player
   if (playerIndex === getSpectatedPlayerIndex()) {
     showSpectatorGame(gameType, playerIndex);
   }
   sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
-  // Increase duration to allow AI driver to play through the game
-  const playDuration = 8000 + Math.random() * 4000;
+  // Use the game-specific duration to allow AI driver to play through the game
+  const playDuration = (AUTO_CASINO_DURATIONS[gameType] || 16000) + Math.random() * 4000;
   setTimeout(() => {
     hideSpectatorGame();
     sendToAll({ type: 'SPECTATE_MINIGAME', active: false });
@@ -7033,7 +7036,7 @@ function simulateAICasinoOutcome(player, gameType) {
 function describeAICasinoOutcome(outcome, gameType) {
   const label = gameType.charAt(0).toUpperCase() + gameType.slice(1);
   if (outcome.bet <= 0) return `had no money to bet at ${label}`;
-  if (outcome.net === 0) return `broke even at ${label}`;
+  if (outcome.net === 0) return `broke even at ${label} (won $0)`;
   return outcome.won
     ? `won $${outcome.net} at ${label}`
     : `lost $${Math.abs(outcome.net)} at ${label}`;
@@ -7056,6 +7059,8 @@ function aiChatBigWin(player) {
 // Spectator mute button handler
 const spectatorMuteBtn = document.getElementById('spectatorMuteBtn');
 if (spectatorMuteBtn) {
+  // Initialize button to muted state since video starts muted
+  spectatorMuteBtn.textContent = '🔇';
   spectatorMuteBtn.addEventListener('click', () => {
     const video = document.getElementById('spectatorVideo');
     if (video) {
