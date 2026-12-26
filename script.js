@@ -4339,7 +4339,7 @@ function initThreeJS() {
   // Camera - top-down view (zoomed out further on mobile)
   const fov = window.innerWidth <= 768 ? 75 : 60;
   threeCamera = new THREE.PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 0.1, 1000);
-  const cameraHeight = window.innerWidth <= 768 ? 17 : 9;
+  const cameraHeight = getTopDownCameraHeight();
   threeCamera.position.set(0, cameraHeight, 0);
   threeCamera.lookAt(0, 0, 0);
 
@@ -5106,7 +5106,7 @@ function onWindowResize() {
   threeCamera.fov = fov;
   threeCamera.updateProjectionMatrix();
   threeRenderer.setSize(window.innerWidth, window.innerHeight);
-  const cameraHeight = window.innerWidth <= 768 ? 17 : 9;
+  const cameraHeight = getTopDownCameraHeight();
   threeCamera.position.set(0, cameraHeight, 0);
   if (orbitControls) {
     orbitControls.update();
@@ -5114,9 +5114,14 @@ function onWindowResize() {
   resizeSpectator();
 }
 
-// Top-down camera height matches the initial camera setup (zoomed out on mobile)
+// Top-down camera height - on mobile, zooms in so the board fills the screen width
 function getTopDownCameraHeight() {
-  return window.innerWidth <= 768 ? 17 : 9;
+  if (window.innerWidth > 768) return 9;
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const boardWidth = 7.9; // board base + rim
+  const halfFov = THREE.MathUtils.degToRad(75) / 2;
+  const h = boardWidth / (2 * Math.tan(halfFov) * Math.max(aspect, 0.3));
+  return Math.min(13, Math.max(6.5, h));
 }
 
 function setTopDownCamera() {

@@ -3335,6 +3335,34 @@ body {
     padding: 8px;
   }
 
+  .join-section {
+    margin-top: 0;
+  }
+
+  .max-players-section {
+    margin: 2px 0;
+  }
+
+  .invite-label,
+  .join-label {
+    margin-bottom: 6px;
+  }
+
+  .invite-link-container,
+  .join-code-container {
+    gap: 8px;
+  }
+
+  .invite-link,
+  .join-code-input {
+    padding: 10px 12px;
+  }
+
+  .copy-btn,
+  .join-btn {
+    padding: 10px 16px;
+  }
+
   .token-section h3,
   .multiplayer-section h3,
   .player-section h3 {
