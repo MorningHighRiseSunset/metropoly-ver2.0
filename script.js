@@ -5118,7 +5118,7 @@ function onWindowResize() {
 function getTopDownCameraHeight() {
   if (window.innerWidth > 768) return 9;
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-  const boardWidth = 7.9; // board base + rim
+  const boardWidth = 9.4; // board base + rim, with margin so it doesn't touch screen edges
   const halfFov = THREE.MathUtils.degToRad(75) / 2;
   const h = boardWidth / (2 * Math.tan(halfFov) * Math.max(aspect, 0.3));
   return Math.min(13, Math.max(6.5, h));
