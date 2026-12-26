@@ -50,10 +50,11 @@ body {
   height: 100%;
   background: #1a1a2e;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   z-index: 1000;
   pointer-events: none;
+  overflow-y: auto;
 }
 
 .lobby-containers-wrapper {
@@ -3280,7 +3281,34 @@ body {
     flex: 0 0 auto;
     max-width: 100%;
     width: 95%;
-    padding: 12px 16px;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .multiplayer-section {
+    gap: 12px;
+  }
+
+  .token-grid {
+    gap: 5px;
+  }
+
+  .token-option {
+    height: 62px;
+    padding: 6px 4px;
+  }
+
+  .player-list {
+    padding: 8px;
+    max-height: 110px;
+  }
+
+  .lobby-info-panel,
+  .invite-section,
+  .join-section,
+  .ai-section,
+  .games-progress-section {
+    padding: 10px;
   }
 
   .token-section h3,
