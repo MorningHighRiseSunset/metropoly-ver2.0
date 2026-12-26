@@ -58,6 +58,7 @@ body {
 
 .lobby-containers-wrapper {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   pointer-events: auto;
   transform: scale(0.8);
@@ -69,8 +70,8 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 20px 24px;
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 420px;
+  min-width: min(100%, 320px);
   max-width: 620px;
   display: flex;
   flex-direction: column;
@@ -2370,13 +2371,25 @@ body {
     padding: 8px 8px 20px;
   }
 
-  /* Lobby */
+  /* Lobby - allow scrolling and restore readable scale on small screens */
+  .lobby-overlay {
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto;
+    padding: 12px 0;
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .lobby-containers-wrapper {
     flex-direction: column;
     gap: 10px;
+    transform: none;
+    width: 100%;
   }
 
   .lobby-container {
+    flex: 0 0 auto;
     max-width: 100%;
     width: 95%;
     padding: 12px 16px;
@@ -2436,7 +2449,56 @@ body {
   }
 
   .token-option span {
-    font-size: 0.4rem;
+    font-size: 0.7rem;
+  }
+
+  .feedback-contact {
+    font-size: 0.85rem;
+  }
+
+  .invite-link,
+  .join-code-input {
+    font-size: 0.95rem;
+  }
+
+  /* Mobile readability - bump the tiny desktop label sizes */
+  .token-section h3,
+  .multiplayer-section h3,
+  .player-section h3 {
+    font-size: 0.8rem;
+  }
+
+  .lobby-label,
+  .invite-label,
+  .join-label,
+  .max-players-label {
+    font-size: 0.85rem;
+  }
+
+  .connection-status,
+  .ai-count {
+    font-size: 0.9rem;
+  }
+
+  .player-name {
+    font-size: 0.95rem;
+  }
+
+  .player-token-img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lobby-subtitle {
+    font-size: 0.8rem;
+  }
+
+  .ai-add-btn,
+  .games-progress-btn,
+  .copy-btn,
+  .join-btn,
+  .join-token-cancel-btn {
+    font-size: 0.9rem;
   }
 
   .invite-link-container {
@@ -3194,4 +3256,90 @@ body {
 @media (max-width: 768px) {
   .lobby-collapsible { display: none; }
   .lobby-collapsible.open { display: flex; flex-direction: column; gap: 10px; }
+}
+
+/* ===== MOBILE LOBBY READABILITY - FINAL OVERRIDES ===== */
+@media (max-width: 768px) {
+  .lobby-overlay {
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto;
+    padding: 12px 0;
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lobby-containers-wrapper {
+    flex-direction: column;
+    gap: 10px;
+    transform: none;
+    width: 100%;
+  }
+
+  .lobby-container {
+    flex: 0 0 auto;
+    max-width: 100%;
+    width: 95%;
+    padding: 12px 16px;
+  }
+
+  .token-section h3,
+  .multiplayer-section h3,
+  .player-section h3 {
+    font-size: 0.8rem;
+  }
+
+  .token-option span {
+    font-size: 0.7rem;
+  }
+
+  .token-option {
+    height: 68px;
+  }
+
+  .lobby-label,
+  .invite-label,
+  .join-label,
+  .max-players-label {
+    font-size: 0.85rem;
+  }
+
+  .connection-status,
+  .ai-count {
+    font-size: 0.9rem;
+  }
+
+  .player-list .player-name {
+    font-size: 0.95rem;
+  }
+
+  .player-list .player-money {
+    font-size: 0.85rem;
+  }
+
+  .ai-add-btn,
+  .games-progress-btn,
+  .copy-btn,
+  .join-btn,
+  .join-token-cancel-btn {
+    font-size: 0.9rem;
+  }
+
+  .invite-link,
+  .join-code-input {
+    font-size: 0.95rem;
+  }
+
+  .feedback-contact {
+    font-size: 0.85rem;
+  }
+
+  .lobby-subtitle {
+    font-size: 0.8rem;
+  }
+
+  .player-token-img {
+    width: 34px;
+    height: 34px;
+  }
 }
