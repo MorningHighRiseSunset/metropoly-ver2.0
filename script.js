@@ -4345,13 +4345,14 @@ function initThreeJS() {
 
   // Renderer - optimized for performance
   threeRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
-  threeRenderer.setSize(window.innerWidth, window.innerHeight);
   threeRenderer.shadowMap.enabled = false;
   threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
 
   const container = document.getElementById('three-container');
   if (container) {
     container.appendChild(threeRenderer.domElement);
+    sizeBoardRenderer();
+    new ResizeObserver(sizeBoardRenderer).observe(container);
     console.log('Three.js renderer added to container');
   } else {
     console.error('Three.js container not found');
@@ -5099,25 +5100,44 @@ function onWindowResize() {
     lobbyHelicopterCamera.updateProjectionMatrix();
     lobbyHelicopterRenderer.setSize(window.innerWidth, window.innerHeight);
   }
+  sizeBoardRenderer();
+  resizeSpectator();
+}
+
+// Size the board renderer + camera to the actual container (not the window),
+// so the board isn't cropped/offset inside .board-container
+function sizeBoardRenderer() {
   if (!threeCamera || !threeRenderer) return;
-  threeCamera.aspect = window.innerWidth / window.innerHeight;
-  // Adjust FOV and camera height based on mobile/desktop
+  const container = document.getElementById('three-container');
+  const w = container ? container.clientWidth : 0;
+  const h = container ? container.clientHeight : 0;
+  if (!w || !h) return; // hidden (lobby) - keep last size
+  threeCamera.aspect = w / h;
   const fov = window.innerWidth <= 768 ? 75 : 60;
   threeCamera.fov = fov;
   threeCamera.updateProjectionMatrix();
-  threeRenderer.setSize(window.innerWidth, window.innerHeight);
+  threeRenderer.setSize(w, h);
   const cameraHeight = getTopDownCameraHeight();
   threeCamera.position.set(0, cameraHeight, 0);
   if (orbitControls) {
     orbitControls.update();
   }
-  resizeSpectator();
+}
+
+// Visible viewport size of the board container (falls back to window when hidden)
+function getBoardViewportSize() {
+  const container = document.getElementById('three-container');
+  if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+    return { w: container.clientWidth, h: container.clientHeight };
+  }
+  return { w: window.innerWidth, h: window.innerHeight };
 }
 
 // Top-down camera height - on mobile, zooms in so the board fills the screen width
 function getTopDownCameraHeight() {
   if (window.innerWidth > 768) return 9;
-  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const vp = getBoardViewportSize();
+  const aspect = vp.w / Math.max(1, vp.h);
   const boardWidth = 9.4; // board base + rim, with margin so it doesn't touch screen edges
   const halfFov = THREE.MathUtils.degToRad(75) / 2;
   const h = boardWidth / (2 * Math.tan(halfFov) * Math.max(aspect, 0.3));
