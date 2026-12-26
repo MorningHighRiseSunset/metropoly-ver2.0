@@ -3288,6 +3288,17 @@ body {
     overflow-y: visible;
   }
 
+  /* Keep the whole options section (invite/join/max players/Games in Progress) visible on mobile */
+  .lobby-collapsible {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lobby-burger {
+    display: none;
+  }
+
   .multiplayer-section {
     gap: 12px;
   }
