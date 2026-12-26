@@ -3283,6 +3283,9 @@ body {
     width: 95%;
     padding: 10px 14px;
     gap: 6px;
+    /* Show the full panel - page scrolls, not a box inside the panel */
+    max-height: none;
+    overflow-y: visible;
   }
 
   .multiplayer-section {
