@@ -6483,7 +6483,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
         iframeWindow.initSlotsMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
         initCalled = true;
       } else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) {
-        iframeWindow.initBaccaratMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        iframeWindow.initBaccaratMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback, playerForBalance.token);
         initCalled = true;
       }
 
@@ -6758,7 +6758,7 @@ function showSpectatorGame(gameType, playerIndex) {
         else if (gameType === 'roulette' && win.initRouletteMinigame) win.initRouletteMinigame(iframe, balance, noop);
         else if (gameType === 'craps' && win.initCrapsMinigame) win.initCrapsMinigame(iframe, balance, noop);
         else if (gameType === 'slots' && win.initSlotsMinigame) win.initSlotsMinigame(iframe, balance, noop);
-        else if (gameType === 'baccarat' && win.initBaccaratMinigame) win.initBaccaratMinigame(iframe, balance, noop);
+        else if (gameType === 'baccarat' && win.initBaccaratMinigame) win.initBaccaratMinigame(iframe, balance, noop, player ? player.token : null);
         else win.postMessage({ type: 'SET_BALANCE', balance }, '*');
       } catch (e) {
         console.warn('Spectator minigame init failed:', e);
@@ -6835,11 +6835,15 @@ function runCasinoAutoStep(gameType, doc) {
       const dealBtn = doc.getElementById('deal');
       if (!dealBtn) break;
       if (dealBtn.textContent.trim() === 'Deal') {
-        // Betting phase - the felt only has 3 spots (player-4, banker-4,
-        // tie), appended in that order. Chip a couple of them so Deal works.
-        const spots = doc.querySelectorAll('.bet-spot');
-        if (spots[0]) casinoDomClick(doc, spots[0]);
-        if (spots[1] && Math.random() < 0.6) casinoDomClick(doc, spots[1]);
+        // Betting phase - click the player's own token section (seat-active).
+        // Chip clicks auto-place, so one click per chip value bets that amount.
+        const seats = doc.querySelectorAll('.bet-spot.seat-active');
+        const pick = seats.length ? seats[Math.floor(Math.random() * seats.length)] : doc.querySelector('.bet-spot');
+        if (pick) casinoDomClick(doc, pick);
+        if (Math.random() < 0.5) {
+          const chip = doc.querySelector('#tray .chip');
+          if (chip) casinoDomClick(doc, chip);
+        }
       } else if (!dealBtn.disabled) {
         // Dealing/result phases - advance manual draw steps and new rounds
         casinoDomClick(doc, dealBtn);
@@ -6979,7 +6983,7 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
         else if (gameType === 'roulette' && iframeWindow.initRouletteMinigame) iframeWindow.initRouletteMinigame(iframe, startBalance, balanceCallback);
         else if (gameType === 'craps' && iframeWindow.initCrapsMinigame) iframeWindow.initCrapsMinigame(iframe, startBalance, balanceCallback);
         else if (gameType === 'slots' && iframeWindow.initSlotsMinigame) iframeWindow.initSlotsMinigame(iframe, startBalance, balanceCallback);
-        else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) iframeWindow.initBaccaratMinigame(iframe, startBalance, balanceCallback);
+        else if (gameType === 'baccarat' && iframeWindow.initBaccaratMinigame) iframeWindow.initBaccaratMinigame(iframe, startBalance, balanceCallback, player.token);
         else iframeWindow.postMessage({ type: 'SET_BALANCE', balance: startBalance }, '*');
       } catch (e) {
         console.error('[AUTO CASINO] Init error:', e);

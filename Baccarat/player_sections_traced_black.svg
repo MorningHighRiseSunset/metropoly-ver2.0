@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1570" height="1002" viewBox="0 0 1570 1002">
+  <title>Player betting sections</title>
+  <desc>Seven player-section outlines traced to match the supplied baccarat board layout, on a black background.</desc>
+  <rect width="1570" height="1002" fill="#000000"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M120 390 L320 343 L410 470 L220 573 Z"/>
+    <path d="M220 573 L410 470 L500 564 L395 716 Z"/>
+    <path d="M395 716 L500 564 L680 624 L630 817 Z"/>
+    <path d="M630 817 L680 624 L870 630 L920 817 Z"/>
+    <path d="M920 817 L870 630 L1050 565 L1165 715 Z"/>
+    <path d="M1165 715 L1050 565 L1160 470 L1345 575 Z"/>
+    <path d="M1345 575 L1160 470 L1235 343 L1435 390 Z"/>
+  </g>
+</svg>
