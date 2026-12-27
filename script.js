@@ -6755,8 +6755,8 @@ function showSpectatorGame(gameType, playerIndex) {
   const iframe = wrap.querySelector('iframe');
 
   iframe.onload = () => {
-    // Craps needs extra time to load SVG and betting areas before initialization
-    const initDelay = gameType === 'craps' ? 2000 : 150;
+    // All games need time to load before initialization
+    const initDelay = gameType === 'craps' ? 2000 : 1000;
     setTimeout(() => {
       try {
         const win = iframe.contentWindow;
@@ -6855,8 +6855,8 @@ function runCasinoAutoStep(gameType, doc) {
 function startSpectatorDriver(gameType, iframe) {
   if (spectatorGameDriver) clearInterval(spectatorGameDriver);
   
-  // Craps needs extra initial time to load SVG and betting areas
-  const initialDelay = gameType === 'craps' ? 3000 : 0;
+  // All games need initial time to load before auto-driver starts
+  const initialDelay = gameType === 'craps' ? 3000 : 1500;
   
   setTimeout(() => {
     spectatorGameDriver = setInterval(() => {
@@ -6956,6 +6956,8 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
 
   const iframe = document.getElementById('casinoFrame');
   iframe.onload = () => {
+    // All games need time to load before initialization
+    const initDelay = gameType === 'craps' ? 2000 : 1000;
     setTimeout(() => {
       try {
         const iframeWindow = iframe.contentWindow;
@@ -6975,14 +6977,18 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
         console.error('[AUTO CASINO] Init error:', e);
       }
 
-      // Auto-play move-by-move until the game duration elapses
-      autoDriver = setInterval(() => {
-        try {
-          const doc = iframe.contentDocument;
-          if (doc) runCasinoAutoStep(gameType, doc);
-        } catch (e) { /* iframe not ready */ }
-      }, 2600);
-    }, 150);
+      // All games need initial delay before auto-driver starts to ensure realistic gameplay
+      const driverDelay = gameType === 'craps' ? 3000 : 1500;
+      setTimeout(() => {
+        // Auto-play move-by-move until the game duration elapses
+        autoDriver = setInterval(() => {
+          try {
+            const doc = iframe.contentDocument;
+            if (doc) runCasinoAutoStep(gameType, doc);
+          } catch (e) { /* iframe not ready */ }
+        }, 2600);
+      }, driverDelay);
+    }, initDelay);
   };
 
   // Let the user skip ahead - resolves with whatever balance was reported
@@ -6996,6 +7002,13 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
 // spectator panel shows the real minigame playing itself
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
+
+  // In fake games, fake players get the real fullscreen minigame auto-playing
+  // move-by-move, and the outcome comes from the game's actual balance
+  if (gameState.isFakeGame) {
+    launchAutoPlayCasinoGame(gameType, tile, player, callback);
+    return;
+  }
 
   const playerIndex = gameState.players.indexOf(player);
   // Only show the game if this is the spectated player
