@@ -1,5 +1,5 @@
 // ===== GAME VERSION =====
-const GAME_VERSION = '1.0.5'; // Increment this when pushing updates
+const GAME_VERSION = '1.0.6'; // Increment this when pushing updates
 
 // ===== GAME STATE ======
 const gameState = {
@@ -8903,8 +8903,15 @@ async function checkForUpdates() {
     const response = await fetch('version.json?' + Date.now());
     if (response.ok) {
       const serverVersion = await response.text();
-      // Remove any whitespace/newlines
-      const cleanServerVersion = serverVersion.trim();
+      // version.json contains a quoted JSON string like "1.0.5" - trim()
+      // alone leaves the quotes on, which made every check look like a
+      // version mismatch and reload-loop players mid-game.
+      let cleanServerVersion = serverVersion.trim();
+      try {
+        cleanServerVersion = JSON.parse(cleanServerVersion);
+      } catch (e) {
+        cleanServerVersion = cleanServerVersion.replace(/^"+|"+$/g, '');
+      }
       if (cleanServerVersion && cleanServerVersion !== GAME_VERSION) {
         if (sessionStorage.getItem('lastVersionReload') === cleanServerVersion) return;
         sessionStorage.setItem('lastVersionReload', cleanServerVersion);
