@@ -1,3 +1,6 @@
+// ===== GAME VERSION =====
+const GAME_VERSION = '1.0.3'; // Increment this when pushing updates
+
 // ===== GAME STATE ======
 const gameState = {
   selectedToken: null,
@@ -5,6 +8,7 @@ const gameState = {
   gameMode: 'ai', // 'multiplayer' or 'ai'
   gameId: null, // Store game ID from URL
   isHost: true, // True if this player created the game, false if joining
+  isFakeGame: false, // True for fake game mode
   aiCount: 0,
   aiSelectedTokens: [], // Store AI token selections from lobby
   players: [],
@@ -14,7 +18,6 @@ const gameState = {
   peer: null, // PeerJS peer
   conn: null, // Primary connection (guest's conn to host; host's most recent conn)
   connections: {}, // Host: peerId -> { conn, playerIndex, token, ready, name }
-  isHost: true, // True if host, false if guest
   myPeerId: null, // My peer ID
   myPlayerIndex: 0, // This client's index in the roster (host = 0)
   opponentPeerId: null, // Opponent's peer ID
@@ -410,18 +413,8 @@ function handleNetworkMessage(data, senderIndex = null) {
       break;
 
     case 'SPECTATE_MINIGAME':
-      // A player started/finished a minigame - mirror it in the spectator box
-      // (visual only; money resolves through the normal sync paths). The host
-      // relays guest-originated events to every other guest.
-      if (data.active) {
-        const idx = Number.isFinite(data.playerIndex) ? data.playerIndex : getSpectatedPlayerIndex();
-        // Only show the game if it's the spectated player
-        if (idx === getSpectatedPlayerIndex()) {
-          showSpectatorGame(data.gameType, idx);
-        }
-      } else {
-        hideSpectatorGame();
-      }
+      // A player started/finished a minigame - no longer needed since we use fullscreen overlay
+      // The fullscreen overlay is handled directly by launchAutoPlayCasinoGame
       if (gameState.isHost && senderIndex !== null) {
         eachOpenConn((conn, slot) => {
           if (slot && slot.playerIndex !== senderIndex && conn.open) {
@@ -4187,7 +4180,7 @@ boardConfig = [
   { name: 'The Cosmopolitan', type: 'property', color: '#4B0082', price: 210, position: 36, isCasino: true, casinoGame: 'slots', purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan1.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan2.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/The%20Cosmopolitan3.mp4'], address: '3708 S Las Vegas Blvd, Las Vegas, NV 89109', rent: [31, 61, 181, 544, 770, 935] },
   { name: 'The Mirage', type: 'property', color: '#FFA500', price: 400, position: 37, purchaseLabel: 'Buy Penthouse', videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/TheMirage%203.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/Mirage%201.mp4'], address: '3400 S Las Vegas Blvd, Las Vegas, NV 89119', rent: [60, 120, 360, 1080, 1500, 1800] },
   { name: 'Horseback Riding', type: 'property', color: '#4B0082', price: 165, position: 38, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%202.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/RecentVideos/HorsebackRiding%201.mp4', 'https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/horse6.mp4'], address: 'Red Rock Canyon National Conservation Area, Las Vegas, NV', rent: [29, 57, 171, 514, 715, 858] },
-  { name: 'T-Mobile Arena', type: 'property', color: '#4B0082', price: 165, position: 39, videos: ['https://pub-7e0044f8048c45d0a1c328e210708508.r2.dev/Videos/JoaoTennisWin.mp4'], address: '3780 S Las Vegas Blvd, Las Vegas, NV 89158', rent: [31, 61, 181, 544, 770, 935] }
+  { name: 'T-Mobile Arena', type: 'property', color: '#4B0082', price: 165, position: 39, videos: [], address: '3780 S Las Vegas Blvd, Las Vegas, NV 89158', rent: [31, 61, 181, 544, 770, 935] }
 ];
 
 let tileImageCache = {};
@@ -6366,19 +6359,8 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
   // console.log(`[CASINO DEBUG] Property owner: ${owner ? owner.name : 'none'}`);
   // console.log(`[CASINO DEBUG] Player balance: ${currentPlayer?.money}`);
 
-  // Mirror the minigame in the spectator view for everyone watching
-  // Only show spectator game if this is NOT the human player's turn (human gets full overlay)
-  let specIdx = gameState.currentPlayerIndex;
-  if (gameState.isFakeGame) {
-    const humanIdx = gameState.players.findIndex(p => p.isHuman);
-    if (humanIdx !== -1) specIdx = humanIdx;
-  }
-  // Only show in spectator panel if the current player is NOT the human player
-  const shouldShowInSpectator = gameState.isFakeGame ? (specIdx !== gameState.currentPlayerIndex) : (specIdx !== gameState.myPlayerIndex);
-  if (shouldShowInSpectator) {
-    showSpectatorGame(gameType, specIdx);
-    sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex: specIdx });
-  }
+  // No longer showing minigame in spectator panel - using fullscreen overlay for all players
+  // The fullscreen overlay is handled directly by launchAutoPlayCasinoGame
 
   // Create casino game overlay
   const casinoOverlay = document.createElement('div');
@@ -6685,9 +6667,8 @@ function spectatorPlayTileVideos(position, playerIndex) {
     v.volume = 0.6;
     v.muted = true;
     box.appendChild(v);
-  } else {
-    v.muted = true;
   }
+  // Don't reset muted state - respect user's choice from previous video
 
   v.onended = stopSpectatorVideo;
   v.onerror = stopSpectatorVideo;
@@ -6695,6 +6676,12 @@ function spectatorPlayTileVideos(position, playerIndex) {
   v.style.display = 'block';
   window.__spectatorVideoIdx = specIdx;
   v.play().catch(() => stopSpectatorVideo());
+
+  // Update mute button to reflect current state
+  const muteBtn = document.getElementById('spectatorMuteBtn');
+  if (muteBtn) {
+    muteBtn.textContent = v.muted ? '🔇' : '🔊';
+  }
 }
 
 function updateSpectatorPanel() {
@@ -6998,31 +6985,12 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
   setTimeout(finishAutoGame, duration);
 }
 
-// Launch casino game for AI players - outcome is simulated while the
-// spectator panel shows the real minigame playing itself
+// Launch casino game for AI players - always show fullscreen overlay for spectating
 function launchAICasinoGame(gameType, tile, player, callback) {
   console.log(`${player.name} played ${gameType} at ${tile.name} (simulated)`);
 
-  // In fake games, fake players get the real fullscreen minigame auto-playing
-  // move-by-move, and the outcome comes from the game's actual balance
-  if (gameState.isFakeGame) {
-    launchAutoPlayCasinoGame(gameType, tile, player, callback);
-    return;
-  }
-
-  const playerIndex = gameState.players.indexOf(player);
-  // Only show the game if this is the spectated player
-  if (playerIndex === getSpectatedPlayerIndex()) {
-    showSpectatorGame(gameType, playerIndex);
-  }
-  sendToAll({ type: 'SPECTATE_MINIGAME', active: true, gameType, playerIndex, tileName: tile.name });
-  // Use the game-specific duration to allow AI driver to play through the game
-  const playDuration = (AUTO_CASINO_DURATIONS[gameType] || 16000) + Math.random() * 4000;
-  setTimeout(() => {
-    hideSpectatorGame();
-    sendToAll({ type: 'SPECTATE_MINIGAME', active: false });
-    if (callback) callback();
-  }, playDuration);
+  // Always use fullscreen overlay for all players (fake or real) when spectating
+  launchAutoPlayCasinoGame(gameType, tile, player, callback);
 }
 
 // Simulate an AI casino session: wagers a % of their bankroll and can win or lose.
@@ -8919,4 +8887,38 @@ function getTokenModel(token) {
   return modelMap[token] || null;
 }
 
+// ===== VERSION CHECK FOR AUTO-RELOAD (FAKE GAMES) =====
+let versionCheckInterval = null;
+
+async function checkForUpdates() {
+  // Only auto-reload in fake game mode
+  if (!gameState.isFakeGame) return;
+
+  try {
+    // Fetch version from server (will fail with 404 if version.json doesn't exist yet)
+    const response = await fetch('version.json?' + Date.now());
+    if (response.ok) {
+      const serverVersion = await response.text();
+      // Remove any whitespace/newlines
+      const cleanServerVersion = serverVersion.trim();
+      if (cleanServerVersion && cleanServerVersion !== GAME_VERSION) {
+        console.log(`🔄 Version update detected: ${GAME_VERSION} -> ${cleanServerVersion}. Reloading...`);
+        location.reload();
+      }
+    }
+  } catch (e) {
+    // version.json doesn't exist yet or fetch failed - silent fail
+    console.log('Version check: version.json not found or fetch failed');
+  }
+}
+
+function startVersionCheck() {
+  // Check for updates every 30 seconds
+  if (versionCheckInterval) clearInterval(versionCheckInterval);
+  versionCheckInterval = setInterval(checkForUpdates, 30000);
+}
+
 // ===== INITIALIZE =====
+
+// Start version check for auto-reload in fake games
+startVersionCheck();
