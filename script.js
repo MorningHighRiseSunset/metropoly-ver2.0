@@ -1,5 +1,5 @@
 // ===== GAME VERSION =====
-const GAME_VERSION = '1.0.6'; // Increment this when pushing updates
+const GAME_VERSION = '1.0.7'; // Increment this when pushing updates
 
 // ===== GAME STATE ======
 const gameState = {
@@ -6538,7 +6538,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       } else if (delta < 0) {
         outcomeText = `lost $${Math.abs(delta)} at ${gameLabel}`;
       } else {
-        outcomeText = `broke even at ${gameLabel} (won $0)`;
+        outcomeText = `finished ${gameLabel}`;
       }
       addAIMove(closingPlayer.name, outcomeText);
       window.__casinoStartBalance = null;
@@ -6781,39 +6781,49 @@ function hideSpectatorGame() {
   updateSpectatorStatus();
 }
 
+// Click helper that works on BOTH HTML elements and SVG elements.
+// el.click() doesn't exist on SVGElement, so betting areas drawn as SVG
+// (craps table, baccarat felt) silently threw and aborted the whole step.
+function casinoDomClick(doc, el) {
+  if (!el) return false;
+  try {
+    const view = doc.defaultView || window;
+    el.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true }));
+    return true;
+  } catch (e) {
+    try { el.click(); return true; } catch (e2) { return false; }
+  }
+}
+
 // Single auto-play step shared by the spectator driver and the fake-game
 // fullscreen minigame. Clicks whatever the current game phase needs.
 function runCasinoAutoStep(gameType, doc) {
   const click = (sel) => {
     const el = doc.querySelector(sel);
-    if (el && !el.disabled) { el.click(); return true; }
+    if (el && !el.disabled) { casinoDomClick(doc, el); return true; }
     return false;
   };
   const clickRandom = (sel) => {
     const els = doc.querySelectorAll(sel);
     if (els.length) {
       const el = els[Math.floor(Math.random() * els.length)];
-      if (el && !el.disabled) el.click();
+      if (el && !el.disabled) casinoDomClick(doc, el);
     }
   };
 
   switch (gameType) {
-    case 'craps':
-      // Place multiple bets to ensure at least one lands
-      for (let i = 0; i < 5; i++) clickRandom('.betting-area');
-      // Wait longer for bets to register and SVG to load
-      setTimeout(() => {
-        // Check if any bets were placed by checking the total bet display
-        const totalBetEl = doc.querySelector('#totalBet');
-        if (totalBetEl && parseInt(totalBetEl.textContent) > 0) {
-          click('#rollBtn');
-        } else {
-          // Try placing bets again if none registered
-          for (let i = 0; i < 5; i++) clickRandom('.betting-area');
-          setTimeout(() => click('#rollBtn'), 300);
-        }
-      }, 500);
+    case 'craps': {
+      const totalBetEl = doc.getElementById('totalBet');
+      const totalBet = totalBetEl ? (parseInt(totalBetEl.textContent, 10) || 0) : 0;
+      const rollBtn = doc.getElementById('rollBtn');
+      if (rollBtn && !rollBtn.disabled && totalBet > 0) {
+        casinoDomClick(doc, rollBtn);
+      } else if (totalBet === 0) {
+        // No bets on the table - place a few so the roll actually happens
+        for (let i = 0; i < 3; i++) clickRandom('.betting-area');
+      }
       break;
+    }
     case 'roulette':
       if (Math.random() < 0.5) clickRandom('[data-bet]');
       click('#spinBtn');
@@ -6821,9 +6831,21 @@ function runCasinoAutoStep(gameType, doc) {
     case 'slots':
       click('#spin-btn');
       break;
-    case 'baccarat':
-      click('#deal');
+    case 'baccarat': {
+      const dealBtn = doc.getElementById('deal');
+      if (!dealBtn) break;
+      if (dealBtn.textContent.trim() === 'Deal') {
+        // Betting phase - the felt only has 3 spots (player-4, banker-4,
+        // tie), appended in that order. Chip a couple of them so Deal works.
+        const spots = doc.querySelectorAll('.bet-spot');
+        if (spots[0]) casinoDomClick(doc, spots[0]);
+        if (spots[1] && Math.random() < 0.6) casinoDomClick(doc, spots[1]);
+      } else if (!dealBtn.disabled) {
+        // Dealing/result phases - advance manual draw steps and new rounds
+        casinoDomClick(doc, dealBtn);
+      }
       break;
+    }
     case 'blackjack':
       if (click('#btn-deal')) break;
       if (Math.random() < 0.6) click('#btn-hit');
@@ -6901,9 +6923,8 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
 
   casinoOverlay.innerHTML = `
     <div class="casino-container" style="width: 95%; height: 95%; max-width: 1400px; position: relative;">
-      <div style="position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600;">${player.name} is playing ${gameLabel}…</div>
-      <button id="closeCasinoBtn" style="position: absolute; top: 10px; right: 10px; z-index: 10; padding: 10px 15px; background: #4a9eff; border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 18px; font-weight: bold; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">✕</button>
-      <iframe id="casinoFrame" src="${gamePath}" style="width: 100%; height: 100%; border: none; border-radius: 0;"></iframe>
+      <div style="position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(0,0,0,0.7); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; pointer-events: none; user-select: none;">${player.name} is playing ${gameLabel}…</div>
+      <iframe id="casinoFrame" src="${gamePath}" inert style="width: 100%; height: 100%; border: none; border-radius: 0; pointer-events: none; user-select: none;"></iframe>
     </div>
   `;
 
@@ -6978,9 +6999,6 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
     }, initDelay);
   };
 
-  // Let the user skip ahead - resolves with whatever balance was reported
-  document.getElementById('closeCasinoBtn').addEventListener('click', finishAutoGame);
-
   const duration = (AUTO_CASINO_DURATIONS[gameType] || 16000) + Math.random() * 4000;
   setTimeout(finishAutoGame, duration);
 }
@@ -7017,7 +7035,7 @@ function simulateAICasinoOutcome(player, gameType) {
 function describeAICasinoOutcome(outcome, gameType) {
   const label = gameType.charAt(0).toUpperCase() + gameType.slice(1);
   if (outcome.bet <= 0) return `had no money to bet at ${label}`;
-  if (outcome.net === 0) return `broke even at ${label} (won $0)`;
+  if (outcome.net === 0) return `played ${label}`;
   return outcome.won
     ? `won $${outcome.net} at ${label}`
     : `lost $${Math.abs(outcome.net)} at ${label}`;
