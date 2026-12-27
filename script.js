@@ -1,5 +1,5 @@
 // ===== GAME VERSION =====
-const GAME_VERSION = '1.0.4'; // Increment this when pushing updates
+const GAME_VERSION = '1.0.5'; // Increment this when pushing updates
 
 // ===== GAME STATE ======
 const gameState = {
@@ -8891,9 +8891,13 @@ function getTokenModel(token) {
 let versionCheckInterval = null;
 
 async function checkForUpdates() {
-  // Only auto-reload in fake game mode
-  if (!gameState.isFakeGame) return;
+  // Only auto-reload while actually playing a fake game - never in the
+  // lobby, joined-lobby, or after the game ended, so players aren't dumped
+  // back to the top of index.html mid-join.
+  if (!gameState.isFakeGame || !gameState.gameStarted || window.gameOverShown) return;
 
+  // Reload at most once per target version to avoid reload loops when
+  // script.js is served stale from cache
   try {
     // Fetch version from server (will fail with 404 if version.json doesn't exist yet)
     const response = await fetch('version.json?' + Date.now());
@@ -8902,6 +8906,8 @@ async function checkForUpdates() {
       // Remove any whitespace/newlines
       const cleanServerVersion = serverVersion.trim();
       if (cleanServerVersion && cleanServerVersion !== GAME_VERSION) {
+        if (sessionStorage.getItem('lastVersionReload') === cleanServerVersion) return;
+        sessionStorage.setItem('lastVersionReload', cleanServerVersion);
         console.log(`🔄 Version update detected: ${GAME_VERSION} -> ${cleanServerVersion}. Reloading...`);
         location.reload();
       }
