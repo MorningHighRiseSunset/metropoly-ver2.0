@@ -1,5 +1,5 @@
 // ===== GAME VERSION =====
-const GAME_VERSION = '1.0.3'; // Increment this when pushing updates
+const GAME_VERSION = '1.0.4'; // Increment this when pushing updates
 
 // ===== GAME STATE ======
 const gameState = {
