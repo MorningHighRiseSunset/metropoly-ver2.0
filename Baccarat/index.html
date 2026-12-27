@@ -343,6 +343,7 @@ function auditBaccaratSettlement(outcome, playerBet, bankerBet, tieBet){
   }
   return { returnAmount, keptStake, winningBet };
 }
+function round(n){ return Math.round(n*100)/100; }
 function money(n){ return "$"+Math.round(n).toLocaleString(); }
 function chipForAmount(amount){ return [...CHIP_VALUES].reverse().find(v=>amount>=v)??5; }
 function addLog(message, type="normal"){
