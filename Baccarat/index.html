@@ -256,8 +256,50 @@ body.iframe-mode .close-btn {
   </main>
 </div>
 <script>
-const TABLE_IMG = "baccarat.png";
+const VB = {w:1200,h:640};
 const SAVE_KEY = "salon-baccarat-v1";
+// Two felt images: baccarat.png covers 7 tokens (Bentley far left), and
+// baccarat2.png swaps Bentley for Helicopter in the same slot. Section
+// polygons are stored normalized (0-1 of image size) so they scale to each
+// felt's pixel dimensions, then converted to viewBox coords the same way the
+// <image> element is placed (preserveAspectRatio="xMidYMid meet").
+const SEAT_POLYS_NORM=[
+  [[120,390],[320,343],[410,470],[220,573]],
+  [[220,573],[410,470],[500,564],[395,716]],
+  [[395,716],[500,564],[680,624],[630,817]],
+  [[630,817],[680,624],[870,630],[920,817]],
+  [[920,817],[870,630],[1050,565],[1165,715]],
+  [[1165,715],[1050,565],[1160,470],[1345,575]],
+  [[1345,575],[1160,470],[1235,343],[1435,390]],
+].map(poly=>poly.map(([x,y])=>[x/1570, y/1002]));
+const FELTS={
+  default:{img:"baccarat.png", w:1570, h:1002,
+    tokens:["Bentley","Cheeseburger","CoffeeCup","Football","Shoe","TopHat","WhiteGirlIdle"]},
+  helicopter:{img:"baccarat2.png", w:1280, h:720,
+    tokens:["Helicopter","Cheeseburger","CoffeeCup","Football","Shoe","TopHat","WhiteGirlIdle"]},
+};
+function feltKeyForToken(token){ return token==="Helicopter" ? "helicopter" : "default"; }
+function buildSectors(key){
+  const f=FELTS[key];
+  const scale=Math.min(VB.w/f.w, VB.h/f.h);
+  const ox=(VB.w-f.w*scale)/2, oy=(VB.h-f.h*scale)/2;
+  return f.tokens.map((token,i)=>{
+    const pts=SEAT_POLYS_NORM[i].map(([nx,ny])=>({x:ox+nx*f.w*scale, y:oy+ny*f.h*scale}));
+    const d="M "+pts.map(p=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")+" Z";
+    const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+    return {id:`seat-${i}`, kind:"player", seat:i, token, d, x:cx, y:cy};
+  });
+}
+const SECTORS_BY_FELT={ default:buildSectors("default"), helicopter:buildSectors("helicopter") };
+function currentFeltKey(){ return FELTS[feltKeyForToken(state.playerToken)] ? feltKeyForToken(state.playerToken) : "default"; }
+function currentSectors(){ return SECTORS_BY_FELT[currentFeltKey()]; }
+function activeSeat(){
+  // Returns the seat sector matching the player's token on the current felt,
+  // or null when there is no match - null means every section is playable so
+  // the game never soft-locks.
+  const sector=currentSectors().find(s=>s.token===state.playerToken);
+  return sector || null;
+}
 const STARTING = 10000;
 const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 const SUITS = ["spades","hearts","diamonds","clubs"];
@@ -271,32 +313,6 @@ const CHIP_FACE = {
   500:{ring:"#f3e6c4",face:"#5b2c6f"},
   1000:{ring:"#1a1a1a",face:"#c9a227"},
 };
-const VB = {w:1200,h:640};
-// Felt image is 1570x1002, drawn with preserveAspectRatio="xMidYMid meet".
-// Section polygons below are in image pixels; convert to viewBox coords the
-// same way the <image> element is placed.
-const SEAT_IMG_W=1570, SEAT_IMG_H=1002;
-const SEAT_SCALE=Math.min(VB.w/SEAT_IMG_W, VB.h/SEAT_IMG_H);
-const SEAT_OX=(VB.w-SEAT_IMG_W*SEAT_SCALE)/2, SEAT_OY=(VB.h-SEAT_IMG_H*SEAT_SCALE)/2;
-const imgToSvg=(x,y)=>({x:SEAT_OX+x*SEAT_SCALE, y:SEAT_OY+y*SEAT_SCALE});
-// Left-to-right order on the felt, matching the token icons printed on it.
-const SEAT_DEFS=[
-  {token:"Bentley",       poly:[[120,390],[320,343],[410,470],[220,573]]},
-  {token:"Cheeseburger",  poly:[[220,573],[410,470],[500,564],[395,716]]},
-  {token:"CoffeeCup",     poly:[[395,716],[500,564],[680,624],[630,817]]},
-  {token:"Football",      poly:[[630,817],[680,624],[870,630],[920,817]]},
-  {token:"Shoe",          poly:[[920,817],[870,630],[1050,565],[1165,715]]},
-  {token:"TopHat",        poly:[[1165,715],[1050,565],[1160,470],[1345,575]]},
-  {token:"WhiteGirlIdle", poly:[[1345,575],[1160,470],[1235,343],[1435,390]]},
-];
-const SEAT_SECTORS = SEAT_DEFS.map((s,i)=>{
-  const pts=s.poly.map(p=>imgToSvg(p[0],p[1]));
-  const d="M "+pts.map(p=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")+" Z";
-  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
-  return {id:`seat-${i}`, kind:"player", seat:i, token:s.token, d, x:cx, y:cy};
-});
-const TOKEN_TO_SEAT = Object.fromEntries(SEAT_DEFS.map((s,i)=>[s.token,i]));
-
 function isRed(suit){ return suit==="hearts"||suit==="diamonds"; }
 function handTotal(cards){ return cards.reduce((s,c)=>s+c.value,0)%10; }
 function shouldPlayerDraw(score){ return score<=5; }
@@ -390,19 +406,10 @@ function totalByKind(kind){
   return sum;
 }
 
-function activeSeat(){
-  // Returns the seat sector for the player's token, or null when the token
-  // has no dedicated section (or none was provided) - null means every
-  // section is playable so the game never soft-locks.
-  if(state.playerToken!=null && TOKEN_TO_SEAT[state.playerToken]!=null)
-    return SEAT_SECTORS[TOKEN_TO_SEAT[state.playerToken]];
-  return null;
-}
-
 const lastBetAt = {};
 function place(spot){
   if(state.phase!=="betting") return;
-  const sector=SEAT_SECTORS.find(s=>s.id===spot);
+  const sector=currentSectors().find(s=>s.id===spot);
   if(!sector){ addLog("Invalid betting section."); render(); return; }
   const mine=activeSeat();
   if(mine && sector!==mine){ addLog(`That section belongs to ${sector.token} - you can only bet on your own.`); render(); return; }
@@ -657,13 +664,13 @@ function drawFelt(){
   const svg=document.getElementById("felt");
   svg.replaceChildren();
   const img=svgNS("image");
-  img.setAttribute("href", TABLE_IMG);
+  img.setAttribute("href", FELTS[currentFeltKey()].img);
   img.setAttribute("x","0"); img.setAttribute("y","0");
   img.setAttribute("width", String(VB.w)); img.setAttribute("height", String(VB.h));
   img.setAttribute("preserveAspectRatio","xMidYMid meet");
   svg.appendChild(img);
   const locked=state.phase!=="betting";
-  SEAT_SECTORS.forEach(s=>addSector(svg,s,locked));
+  currentSectors().forEach(s=>addSector(svg,s,locked));
 }
 
 function renderCards(el, cards){
