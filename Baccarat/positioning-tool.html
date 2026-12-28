@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #2c2c2c;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .canvas-area {
+            position: relative;
+            border: 2px solid #444;
+            line-height: 0;
+        }
+        .canvas-area img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+        .box {
+            position: absolute;
+            border: 2px dashed #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+            cursor: move;
+            min-width: 20px;
+            min-height: 20px;
+        }
+        .box:hover {
+            background: rgba(255, 215, 0, 0.4);
+        }
+        .box.selected {
+            border: 2px solid #ff6b6b;
+            background: rgba(255, 107, 107, 0.3);
+        }
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            right: -5px;
+            bottom: -5px;
+            cursor: se-resize;
+        }
+        .box-label {
+            position: absolute;
+            top: -20px;
+            left: 0;
+            background: #ffd700;
+            color: #000;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .controls {
+            width: 340px;
+            background: #3a3a3a;
+            padding: 20px;
+            border-radius: 8px;
+            color: white;
+        }
+        .controls h3 {
+            margin-top: 0;
+            color: #ffd700;
+        }
+        .box-info {
+            background: #4a4a4a;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        button {
+            background: #ffd700;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px 0;
+            width: 100%;
+        }
+        button:hover {
+            background: #ffed4a;
+        }
+        .delete-btn {
+            background: #ff6b6b;
+        }
+        .delete-btn:hover {
+            background: #ff8787;
+        }
+        .copy-btn {
+            background: #4CAF50;
+        }
+        .copy-btn:hover {
+            background: #66BB6A;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            background: #4a4a4a;
+            border: 1px solid #666;
+            color: white;
+            border-radius: 4px;
+        }
+        .output {
+            background: #4a4a4a;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 11px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="canvas-area" id="canvas">
+            <img id="felt" src="baccarat.png" alt="Baccarat Table">
+        </div>
+        <div class="controls">
+            <h3>Baccarat Section Positioning Tool</h3>
+            <p style="font-size:12px;color:#ccc;">Coordinates are in <b>image pixels</b> (1570&times;1002), matching SEAT_DEFS in index.html. Boxes are pre-loaded from the current polygons — drag to move, drag the gold corner to resize.</p>
+            <button onclick="addBox()">+ Add New Section</button>
+            <button onclick="copySelected()" class="copy-btn">Copy Selected</button>
+            <button onclick="exportPositions()">Export Positions</button>
+            <button onclick="clearAll()" class="delete-btn">Clear All</button>
+
+            <div class="box-info" id="selected-info">
+                Select a box to edit its properties
+            </div>
+
+            <div id="edit-controls" style="display: none;">
+                <label>Section / Token Name:</label>
+                <input type="text" id="box-name" onchange="updateBoxName()">
+                <label>X Position:</label>
+                <input type="number" id="box-x" onchange="updateBoxPosition()">
+                <label>Y Position:</label>
+                <input type="number" id="box-y" onchange="updateBoxPosition()">
+                <label>Width:</label>
+                <input type="number" id="box-width" onchange="updateBoxSize()">
+                <label>Height:</label>
+                <input type="number" id="box-height" onchange="updateBoxSize()">
+                <button onclick="deleteSelected()" class="delete-btn">Delete Selected</button>
+            </div>
+
+            <h4>Exported Code (paste into SEAT_DEFS):</h4>
+            <div class="output" id="output"></div>
+        </div>
+    </div>
+
+    <script>
+        const IMG_W = 1570, IMG_H = 1002;
+        // Current SEAT_DEFS polygons from index.html (image pixels) — used to
+        // pre-fill boxes as bounding rects.
+        const SEED_POLYS = [
+            ["Bentley",       [[120,390],[320,343],[410,470],[220,573]]],
+            ["Cheeseburger",  [[220,573],[410,470],[500,564],[395,716]]],
+            ["CoffeeCup",     [[395,716],[500,564],[680,624],[630,817]]],
+            ["Football",      [[630,817],[680,624],[870,630],[920,817]]],
+            ["Shoe",          [[920,817],[870,630],[1050,565],[1165,715]]],
+            ["TopHat",        [[1165,715],[1050,565],[1160,470],[1345,575]]],
+            ["WhiteGirlIdle", [[1345,575],[1160,470],[1235,343],[1435,390]]],
+        ];
+
+        let boxes = [];
+        let selectedBox = null;
+        let isDragging = false;
+        let isResizing = false;
+        let startX, startY, startWidth, startHeight, startLeft, startTop;
+        let boxCounter = 0;
+
+        const canvas = document.getElementById('canvas');
+        const feltImg = document.getElementById('felt');
+        const selectedInfo = document.getElementById('selected-info');
+        const editControls = document.getElementById('edit-controls');
+        const output = document.getElementById('output');
+
+        // Convert a client (mouse) position to image-pixel coordinates.
+        function toImageCoords(clientX, clientY) {
+            const rect = feltImg.getBoundingClientRect();
+            return {
+                x: (clientX - rect.left) * (IMG_W / rect.width),
+                y: (clientY - rect.top) * (IMG_H / rect.height),
+            };
+        }
+
+        function toScreenPos(imgX, imgY) {
+            const rect = feltImg.getBoundingClientRect();
+            const canvasRect = canvas.getBoundingClientRect();
+            return {
+                x: rect.left - canvasRect.left + imgX * (rect.width / IMG_W),
+                y: rect.top - canvasRect.top + imgY * (rect.height / IMG_H),
+            };
+        }
+
+        function rectOfPoly(poly) {
+            const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+            return {
+                x: Math.min(...xs), y: Math.min(...ys),
+                width: Math.max(...xs) - Math.min(...xs),
+                height: Math.max(...ys) - Math.min(...ys),
+            };
+        }
+
+        function addBox(name, rect) {
+            boxCounter++;
+            const box = {
+                id: boxCounter,
+                name: name || `Section ${boxCounter}`,
+                x: rect ? rect.x : 100,
+                y: rect ? rect.y : 100,
+                width: rect ? rect.width : 200,
+                height: rect ? rect.height : 120
+            };
+            boxes.push(box);
+            renderBox(box);
+        }
+
+        function renderBox(box) {
+            const div = document.createElement('div');
+            div.className = 'box';
+            div.id = `box-${box.id}`;
+            const pos = toScreenPos(box.x, box.y);
+            const scaleX = feltImg.getBoundingClientRect().width / IMG_W;
+            const scaleY = feltImg.getBoundingClientRect().height / IMG_H;
+            div.style.left = pos.x + 'px';
+            div.style.top = pos.y + 'px';
+            div.style.width = box.width * scaleX + 'px';
+            div.style.height = box.height * scaleY + 'px';
+
+            const label = document.createElement('div');
+            label.className = 'box-label';
+            label.textContent = box.name;
+            div.appendChild(label);
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            div.appendChild(resizeHandle);
+
+            div.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('resize-handle')) {
+                    startResize(e, box);
+                } else {
+                    startDrag(e, box);
+                }
+            });
+
+            canvas.appendChild(div);
+        }
+
+        function refreshBoxDiv(box) {
+            const div = document.getElementById(`box-${box.id}`);
+            if (!div) return;
+            const pos = toScreenPos(box.x, box.y);
+            const scaleX = feltImg.getBoundingClientRect().width / IMG_W;
+            const scaleY = feltImg.getBoundingClientRect().height / IMG_H;
+            div.style.left = pos.x + 'px';
+            div.style.top = pos.y + 'px';
+            div.style.width = box.width * scaleX + 'px';
+            div.style.height = box.height * scaleY + 'px';
+        }
+
+        function startDrag(e, box) {
+            if (e.target.classList.contains('resize-handle')) return;
+            e.preventDefault();
+            selectBox(box);
+            isDragging = true;
+            const p = toImageCoords(e.clientX, e.clientY);
+            startLeft = box.x - p.x;
+            startTop = box.y - p.y;
+
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function drag(e) {
+            if (!isDragging || !selectedBox) return;
+            const p = toImageCoords(e.clientX, e.clientY);
+            let newX = p.x + startLeft;
+            let newY = p.y + startTop;
+
+            newX = Math.max(0, Math.min(newX, IMG_W - selectedBox.width));
+            newY = Math.max(0, Math.min(newY, IMG_H - selectedBox.height));
+
+            selectedBox.x = newX;
+            selectedBox.y = newY;
+            refreshBoxDiv(selectedBox);
+            updateEditControls();
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        function startResize(e, box) {
+            e.preventDefault();
+            e.stopPropagation();
+            selectBox(box);
+            isResizing = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startWidth = box.width;
+            startHeight = box.height;
+
+            document.addEventListener('mousemove', resize);
+            document.addEventListener('mouseup', stopResize);
+        }
+
+        function resize(e) {
+            if (!isResizing || !selectedBox) return;
+            const rect = feltImg.getBoundingClientRect();
+            const scaleX = IMG_W / rect.width;
+            const scaleY = IMG_H / rect.height;
+
+            const newWidth = Math.max(20, startWidth + (e.clientX - startX) * scaleX);
+            const newHeight = Math.max(20, startHeight + (e.clientY - startY) * scaleY);
+
+            selectedBox.width = Math.min(newWidth, IMG_W - selectedBox.x);
+            selectedBox.height = Math.min(newHeight, IMG_H - selectedBox.y);
+
+            refreshBoxDiv(selectedBox);
+            updateEditControls();
+        }
+
+        function stopResize() {
+            isResizing = false;
+            document.removeEventListener('mousemove', resize);
+            document.removeEventListener('mouseup', stopResize);
+        }
+
+        function selectBox(box) {
+            if (selectedBox) {
+                const prevDiv = document.getElementById(`box-${selectedBox.id}`);
+                if (prevDiv) prevDiv.classList.remove('selected');
+            }
+
+            selectedBox = box;
+            const div = document.getElementById(`box-${box.id}`);
+            div.classList.add('selected');
+
+            selectedInfo.style.display = 'none';
+            editControls.style.display = 'block';
+            updateEditControls();
+        }
+
+        function updateEditControls() {
+            if (!selectedBox) return;
+            document.getElementById('box-name').value = selectedBox.name;
+            document.getElementById('box-x').value = Math.round(selectedBox.x);
+            document.getElementById('box-y').value = Math.round(selectedBox.y);
+            document.getElementById('box-width').value = Math.round(selectedBox.width);
+            document.getElementById('box-height').value = Math.round(selectedBox.height);
+        }
+
+        function updateBoxName() {
+            if (!selectedBox) return;
+            selectedBox.name = document.getElementById('box-name').value;
+            const div = document.getElementById(`box-${selectedBox.id}`);
+            div.querySelector('.box-label').textContent = selectedBox.name;
+        }
+
+        function updateBoxPosition() {
+            if (!selectedBox) return;
+            selectedBox.x = parseInt(document.getElementById('box-x').value) || 0;
+            selectedBox.y = parseInt(document.getElementById('box-y').value) || 0;
+            refreshBoxDiv(selectedBox);
+        }
+
+        function updateBoxSize() {
+            if (!selectedBox) return;
+            selectedBox.width = Math.max(20, parseInt(document.getElementById('box-width').value) || 20);
+            selectedBox.height = Math.max(20, parseInt(document.getElementById('box-height').value) || 20);
+            refreshBoxDiv(selectedBox);
+        }
+
+        function deleteSelected() {
+            if (!selectedBox) return;
+            const div = document.getElementById(`box-${selectedBox.id}`);
+            if (div) div.remove();
+            boxes = boxes.filter(b => b.id !== selectedBox.id);
+            selectedBox = null;
+            selectedInfo.style.display = 'block';
+            editControls.style.display = 'none';
+        }
+
+        function copySelected() {
+            if (!selectedBox) {
+                alert('Please select a box to copy first');
+                return;
+            }
+            boxCounter++;
+            const newBox = {
+                id: boxCounter,
+                name: selectedBox.name + ' (copy)',
+                x: Math.min(selectedBox.x + 30, IMG_W - selectedBox.width),
+                y: Math.min(selectedBox.y + 30, IMG_H - selectedBox.height),
+                width: selectedBox.width,
+                height: selectedBox.height
+            };
+            boxes.push(newBox);
+            renderBox(newBox);
+            selectBox(newBox);
+        }
+
+        function clearAll() {
+            boxes.forEach(box => {
+                const div = document.getElementById(`box-${box.id}`);
+                if (div) div.remove();
+            });
+            boxes = [];
+            selectedBox = null;
+            boxCounter = 0;
+            selectedInfo.style.display = 'block';
+            editControls.style.display = 'none';
+            output.textContent = '';
+        }
+
+        function exportPositions() {
+            let code = 'const SEAT_DEFS=[\n';
+            boxes.forEach(box => {
+                const token = box.name.replace(/'/g, "\\'");
+                const x = Math.round(box.x), y = Math.round(box.y);
+                const w = Math.round(box.width), h = Math.round(box.height);
+                // Rectangle exported as a 4-point polygon to match SEAT_DEFS format
+                code += `  {token:"${token}", poly:[[${x},${y}],[${x+w},${y}],[${x+w},${y+h}],[${x},${y+h}]]},\n`;
+            });
+            code += '];';
+            output.textContent = code;
+        }
+
+        canvas.addEventListener('click', (e) => {
+            if (e.target === canvas || e.target.id === 'felt' || e.target.tagName === 'IMG') {
+                if (selectedBox) {
+                    const div = document.getElementById(`box-${selectedBox.id}`);
+                    if (div) div.classList.remove('selected');
+                }
+                selectedBox = null;
+                selectedInfo.style.display = 'block';
+                editControls.style.display = 'none';
+            }
+        });
+
+        // Re-render boxes once the image has loaded so coordinates are correct.
+        feltImg.addEventListener('load', () => {
+            boxes.forEach(b => {
+                const div = document.getElementById(`box-${b.id}`);
+                if (div) div.remove();
+            });
+            canvas.querySelectorAll('.box').forEach(d => d.remove());
+            boxes.forEach(renderBox);
+        });
+
+        // Pre-fill with the current seat polygons (as bounding boxes).
+        SEED_POLYS.forEach(([name, poly]) => addBox(name, rectOfPoly(poly)));
+    </script>
+</body>
+</html>

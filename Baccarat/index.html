@@ -291,6 +291,8 @@ function buildSectors(key){
   });
 }
 const SECTORS_BY_FELT={ default:buildSectors("default"), helicopter:buildSectors("helicopter") };
+// Preload both felt images so swapping never waits on a fetch/paint.
+Object.values(FELTS).forEach(f=>{ const im=new Image(); im.src=f.img; });
 function currentFeltKey(){ return FELTS[feltKeyForToken(state.playerToken)] ? feltKeyForToken(state.playerToken) : "default"; }
 function currentSectors(){ return SECTORS_BY_FELT[currentFeltKey()]; }
 function activeSeat(){
@@ -660,15 +662,25 @@ function addSector(svg, sector, locked){
   if(amount) chipForeign(svg, sector.x, sector.y, amount);
 }
 
+// The felt <image> is created once and kept as the first SVG child so it is
+// never torn down/re-added on render (that caused a visible flash). Its href
+// only changes when the felt actually switches.
+let feltImgEl=null, feltImgKey=null;
 function drawFelt(){
   const svg=document.getElementById("felt");
-  svg.replaceChildren();
-  const img=svgNS("image");
-  img.setAttribute("href", FELTS[currentFeltKey()].img);
-  img.setAttribute("x","0"); img.setAttribute("y","0");
-  img.setAttribute("width", String(VB.w)); img.setAttribute("height", String(VB.h));
-  img.setAttribute("preserveAspectRatio","xMidYMid meet");
-  svg.appendChild(img);
+  const key=currentFeltKey();
+  if(!feltImgEl){
+    feltImgEl=svgNS("image");
+    feltImgEl.setAttribute("x","0"); feltImgEl.setAttribute("y","0");
+    feltImgEl.setAttribute("width", String(VB.w)); feltImgEl.setAttribute("height", String(VB.h));
+    feltImgEl.setAttribute("preserveAspectRatio","xMidYMid meet");
+    svg.appendChild(feltImgEl);
+  }
+  if(feltImgKey!==key){
+    feltImgEl.setAttribute("href", FELTS[key].img);
+    feltImgKey=key;
+  }
+  for(const n of [...svg.childNodes]) if(n!==feltImgEl) n.remove();
   const locked=state.phase!=="betting";
   currentSectors().forEach(s=>addSector(svg,s,locked));
 }
