@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Baccarat Section Tracer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b0c12; color:#e8e4d8; font-family:system-ui,sans-serif; padding:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:#9a8f78; font-size:12px; margin-bottom:14px; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  button, select {
+    background:#1c1f2b; color:#e8e4d8; border:1px solid #3a3f55;
+    border-radius:8px; padding:7px 12px; font-size:13px; cursor:pointer;
+  }
+  button:hover, select:hover { border-color:#c9a227; }
+  #stage { position:relative; display:inline-block; max-width:100%; }
+  #stage img { display:block; max-width:100%; user-select:none; -webkit-user-drag:none; }
+  #overlay { position:absolute; inset:0; cursor:crosshair; touch-action:none; }
+  #list { margin-top:14px; font-family:ui-monospace,Consolas,monospace; font-size:12px; white-space:pre-wrap; background:#12141d; border:1px solid #2a2e40; border-radius:8px; padding:10px; max-height:220px; overflow:auto; }
+  .hint { color:#9a8f78; font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Baccarat Section Tracer</h1>
+<div class="sub">Drag a rectangle over each token section, left to right. Sections are numbered in the order you draw them.</div>
+<div class="toolbar">
+  <label>Image:
+    <select id="imgPick">
+      <option value="baccarat.png">baccarat.png (8 tokens)</option>
+    </select>
+  </label>
+  <button id="undo">Undo last</button>
+  <button id="clear">Clear all</button>
+  <button id="copy">Copy coordinates</button>
+</div>
+<div id="stage">
+  <img id="felt" alt="felt"/>
+  <canvas id="overlay"></canvas>
+</div>
+<div class="hint">Click-drag on the image to draw a section. Rectangles are stored in image pixels and normalized 0-1 coords. Saved per image in localStorage.</div>
+<div id="list"></div>
+
+<script>
+const IMAGES = {
+  "baccarat.png": { w:1570, h:1002 },
+};
+const store = JSON.parse(localStorage.getItem("baccarat-sections") || "{}");
+let current = "baccarat.png";
+let rects = store[current] || [];
+let drawing = null;
+
+const img = document.getElementById("felt");
+const overlay = document.getElementById("overlay");
+const ctx = overlay.getContext("2d");
+const listEl = document.getElementById("list");
+const pick = document.getElementById("imgPick");
+
+function save(){ store[current] = rects; localStorage.setItem("baccarat-sections", JSON.stringify(store)); renderList(); }
+
+function fitCanvas(){
+  overlay.width  = img.clientWidth;
+  overlay.height = img.clientHeight;
+  draw();
+}
+img.addEventListener("load", fitCanvas);
+window.addEventListener("resize", fitCanvas);
+
+function toImg(e){
+  const r = overlay.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width  * IMAGES[current].w,
+    y: (e.clientY - r.top)  / r.height * IMAGES[current].h,
+  };
+}
+function toScreen(r){
+  const sx = overlay.width  / IMAGES[current].w;
+  const sy = overlay.height / IMAGES[current].h;
+  return { x:r.x*sx, y:r.y*sy, w:r.w*sx, h:r.h*sy };
+}
+
+function draw(){
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  const all = drawing ? rects.concat([drawing]) : rects;
+  all.forEach((r,i)=>{
+    const s = toScreen(r);
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(201,162,39,0.15)";
+    ctx.fillRect(s.x,s.y,s.w,s.h);
+    ctx.strokeRect(s.x,s.y,s.w,s.h);
+    ctx.fillStyle = "#e8d48b"; ctx.font = "bold 13px system-ui";
+    ctx.fillText(String(i+1), s.x+4, s.y+16);
+  });
+}
+
+function renderList(){
+  const norm = rects.map(r=>[
+    +(r.x/IMAGES[current].w).toFixed(4),
+    +(r.y/IMAGES[current].h).toFixed(4),
+    +((r.x+r.w)/IMAGES[current].w).toFixed(4),
+    +((r.y+r.h)/IMAGES[current].h).toFixed(4),
+  ]);
+  listEl.textContent = rects.length
+    ? "Normalized [x1,y1,x2,y2] per section (left-to-right order):\n" + JSON.stringify(norm)
+    : "No sections drawn yet.";
+}
+
+overlay.addEventListener("pointerdown", e=>{
+  const p = toImg(e);
+  drawing = { x:p.x, y:p.y, w:0, h:0 };
+  overlay.setPointerCapture(e.pointerId);
+});
+overlay.addEventListener("pointermove", e=>{
+  if(!drawing) return;
+  const p = toImg(e);
+  drawing.w = p.x - drawing.x; drawing.h = p.y - drawing.y;
+  draw();
+});
+overlay.addEventListener("pointerup", ()=>{
+  if(!drawing) return;
+  const r = { x:Math.min(drawing.x, drawing.x+drawing.w),
+              y:Math.min(drawing.y, drawing.y+drawing.h),
+              w:Math.abs(drawing.w), h:Math.abs(drawing.h) };
+  drawing = null;
+  if(r.w>8 && r.h>8){ rects.push(r); save(); }
+  draw();
+});
+
+document.getElementById("undo").onclick = ()=>{ rects.pop(); save(); draw(); };
+document.getElementById("clear").onclick = ()=>{ rects=[]; save(); draw(); };
+document.getElementById("copy").onclick = async ()=>{
+  const norm = rects.map(r=>[
+    +(r.x/IMAGES[current].w).toFixed(4),
+    +(r.y/IMAGES[current].h).toFixed(4),
+    +((r.x+r.w)/IMAGES[current].w).toFixed(4),
+    +((r.y+r.h)/IMAGES[current].h).toFixed(4),
+  ]);
+  try { await navigator.clipboard.writeText(JSON.stringify(norm)); }
+  catch { /* clipboard may fail on file:// */ }
+  listEl.textContent += "\n\n(copied to clipboard if available)";
+};
+
+pick.onchange = ()=>{
+  current = pick.value;
+  rects = store[current] || [];
+  img.src = current;
+  renderList();
+};
+
+img.src = current;
+renderList();
+</script>
+</body>
+</html>

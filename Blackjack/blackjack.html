@@ -113,6 +113,65 @@
     text-align: right;
   }
 
+  /* ── Token sections ── */
+  .seats {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .seat {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    border: 2px solid rgba(155, 107, 201, 0.3);
+    background: rgba(24, 10, 42, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.5;
+    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .seat.active {
+    opacity: 1;
+    border-color: #e8d48b;
+    box-shadow: 0 0 14px rgba(232, 212, 139, 0.35);
+  }
+  .seat img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .seat .chips {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 3px;
+    overflow: hidden;
+  }
+  .chip-bet {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    font-size: 6px;
+    font-weight: 700;
+    color: #f3e6c4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed rgba(243, 230, 196, 0.8);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    line-height: 1;
+  }
+
   /* ── Areas ── */
   .area {
     flex: 1;
@@ -451,6 +510,8 @@
     </div>
   </div>
 
+  <div class="seats" id="seats"></div>
+
   <div class="area">
     <div class="label">Dealer</div>
     <div class="cards" id="dealer-cards"></div>
@@ -487,7 +548,68 @@ let gameOver = true;
 let balance = 0; // Default, will be set by init function
 let currentBet = 100;
 
-let dealerCardsEl, playerCardsEl, dealerScoreEl, playerScoreEl, messageEl, balanceEl, betSlider, betDisplay, btnDeal, btnHit, btnStand;
+let dealerCardsEl, playerCardsEl, dealerScoreEl, playerScoreEl, messageEl, balanceEl, betSlider, betDisplay, btnDeal, btnHit, btnStand, seatsEl;
+
+// Token sections - same left-to-right order as the baccarat felt
+const SEAT_TOKENS = ["WhiteGirlIdle","Helicopter","TopHat","Shoe","Football","CoffeeCup","Cheeseburger","Bentley"];
+const TOKEN_IMG = {
+  'Bentley':'bentley', 'Helicopter':'helicopter', 'TopHat':'top_hat', 'Shoe':'shoe',
+  'Cheeseburger':'burger', 'CoffeeCup':'coffee', 'Football':'football', 'WhiteGirlIdle':'whitegirlmodel'
+};
+const CHIP_DENOMS = [1000, 500, 100];
+const CHIP_COLORS = { 1000:'#c9a227', 500:'#5b2c6f', 100:'#1d4e89' };
+let playerToken = null;
+let seatEls = [];
+
+function buildSeats() {
+  seatsEl = document.getElementById('seats');
+  seatsEl.innerHTML = '';
+  seatEls = SEAT_TOKENS.map((token) => {
+    const d = document.createElement('div');
+    d.className = 'seat';
+    d.title = token;
+    const img = document.createElement('img');
+    img.src = `../tokenimages/${TOKEN_IMG[token] || 'burger'}.png`;
+    img.alt = token;
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    d.appendChild(img);
+    d.appendChild(chips);
+    seatsEl.appendChild(d);
+    return d;
+  });
+  renderSeats();
+}
+
+function activeSeatIndex() {
+  const i = SEAT_TOKENS.indexOf(playerToken);
+  return i >= 0 ? i : 0; // no token -> default to first section
+}
+
+function renderSeats() {
+  if (!seatEls.length) return;
+  const idx = SEAT_TOKENS.indexOf(playerToken);
+  seatEls.forEach((el, i) => el.classList.toggle('active', idx >= 0 ? i === idx : true));
+  renderChips();
+}
+
+function renderChips() {
+  if (!seatEls.length) return;
+  seatEls.forEach(el => { const c = el.querySelector('.chips'); if (c) c.innerHTML = ''; });
+  const target = seatEls[activeSeatIndex()].querySelector('.chips');
+  let remaining = Math.max(0, currentBet || 0);
+  const chips = [];
+  for (const d of CHIP_DENOMS) {
+    while (remaining >= d && chips.length < 12) { chips.push(d); remaining -= d; }
+  }
+  chips.forEach(v => {
+    const c = document.createElement('div');
+    c.className = 'chip-bet';
+    c.style.background = CHIP_COLORS[v] || '#888';
+    c.textContent = v >= 1000 ? '1k' : String(v);
+    target.appendChild(c);
+  });
+}
 
 // Initialize DOM elements
 function initDOMElements() {
@@ -502,6 +624,8 @@ function initDOMElements() {
     btnDeal = document.getElementById('btn-deal');
     btnHit = document.getElementById('btn-hit');
     btnStand = document.getElementById('btn-stand');
+
+    buildSeats();
 
     // Initialize event listeners
     btnDeal.addEventListener('click', deal);
@@ -560,6 +684,7 @@ function updateBetDisplay() {
   betSlider.disabled = balance < betSlider.min;
   
   betDisplay.textContent = '$' + currentBet;
+  renderChips();
 }
 
 function createDeck() {
@@ -803,7 +928,8 @@ function syncBalanceToParent() {
 }
 
 // Initialize function for main game integration - defined immediately
-window.initBlackjackMinigame = function(container, initialBalance, balanceCallback) {
+window.initBlackjackMinigame = function(container, initialBalance, balanceCallback, playerTokenArg) {
+    playerToken = playerTokenArg || null;
     console.log('[BLACKJACK DEBUG] ===== INITIALIZING BLACKJACK =====');
     console.log('[BLACKJACK DEBUG] Initial balance received:', initialBalance);
     console.log('[BLACKJACK DEBUG] Balance callback received:', balanceCallback);
@@ -865,6 +991,14 @@ window.initBlackjackMinigame = function(container, initialBalance, balanceCallba
         console.log('[BLACKJACK DEBUG] Blackjack initialized successfully');
     }
 };
+
+// Parent can update which token section the player owns after init
+window.addEventListener('message', function(event) {
+  if (event.data && event.data.type === 'SET_PLAYER_TOKEN') {
+    playerToken = event.data.token || null;
+    renderSeats();
+  }
+});
 
 // Standalone initialization (when not loaded by main game)
 if (!window.initBlackjackMinigameCalled) {

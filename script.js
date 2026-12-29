@@ -602,6 +602,14 @@ function handlePlayerAction(data) {
       // Opponent sent both players' balances
       handleOpponentMoneySync(data);
       break;
+    case 'MOVE_LOG':
+      // Remote player logged a move/result line (e.g. casino outcome)
+      {
+        const idx = actorPlayerIndex(data);
+        const pname = idx !== -1 ? gameState.players[idx].name : (data.playerName || 'Player');
+        if (data.text) addOpponentMove(pname, data.text);
+      }
+      break;
     case 'PLAYER_KICKED':
       // A player was kicked for inactivity - remove them locally
       if (Number.isFinite(data.playerIndex)) {
@@ -6464,7 +6472,7 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       let initCalled = false;
       if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) {
         // console.log(`[CASINO DEBUG] Found initBlackjackMinigame function`);
-        iframeWindow.initBlackjackMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback);
+        iframeWindow.initBlackjackMinigame(document.getElementById('casinoFrame'), initialBalance, balanceCallback, playerForBalance.token);
         initCalled = true;
       } else if (gameType === 'poker' && iframeWindow.initPokerMinigame) {
         // console.log(`[CASINO DEBUG] Found initPokerMinigame function`);
@@ -6531,16 +6539,25 @@ function launchCasinoGame(gameType, tile, canRollAgain = false) {
       const startBal = Number.isFinite(window.__casinoStartBalance) ? window.__casinoStartBalance : null;
       const delta = startBal !== null ? Math.round((closingPlayer.money - startBal) * 100) / 100 : null;
       let outcomeText;
+      const atTile = tile && tile.name ? ` (${tile.name})` : '';
       if (delta === null) {
-        outcomeText = `finished ${gameLabel} — balance $${Math.round(closingPlayer.money)}`;
+        outcomeText = `finished ${gameLabel}${atTile} — balance $${Math.round(closingPlayer.money)}`;
       } else if (delta > 0) {
-        outcomeText = `won $${delta} at ${gameLabel}`;
+        outcomeText = `won $${delta} at ${gameLabel}${atTile}`;
       } else if (delta < 0) {
-        outcomeText = `lost $${Math.abs(delta)} at ${gameLabel}`;
+        outcomeText = `lost $${Math.abs(delta)} at ${gameLabel}${atTile}`;
       } else {
-        outcomeText = `finished ${gameLabel}`;
+        outcomeText = `finished ${gameLabel}${atTile}`;
       }
       addAIMove(closingPlayer.name, outcomeText);
+      // Remote clients only see money change via MONEY_SYNC - broadcast the
+      // result text so they know what the win/loss came from.
+      if (gameState.gameMode === 'multiplayer') {
+        const pIdx = gameState.players.indexOf(closingPlayer);
+        if (pIdx !== -1) {
+          sendToAll({ type: 'PLAYER_ACTION', action: 'MOVE_LOG', playerIndex: pIdx, text: outcomeText });
+        }
+      }
       window.__casinoStartBalance = null;
     }
 
@@ -6753,7 +6770,7 @@ function showSpectatorGame(gameType, playerIndex) {
         }
         const balance = player ? player.money : 2500;
         const noop = () => {};
-        if (gameType === 'blackjack' && win.initBlackjackMinigame) win.initBlackjackMinigame(iframe, balance, noop);
+        if (gameType === 'blackjack' && win.initBlackjackMinigame) win.initBlackjackMinigame(iframe, balance, noop, player ? player.token : null);
         else if (gameType === 'poker' && win.initPokerMinigame) win.initPokerMinigame(iframe, balance, noop);
         else if (gameType === 'roulette' && win.initRouletteMinigame) win.initRouletteMinigame(iframe, balance, noop);
         else if (gameType === 'craps' && win.initCrapsMinigame) win.initCrapsMinigame(iframe, balance, noop);
@@ -6978,7 +6995,7 @@ function launchAutoPlayCasinoGame(gameType, tile, player, callback) {
           iframeWindow.document.body.classList.add('iframe-mode');
         }
         const balanceCallback = (total) => { latestBalance = total; };
-        if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) iframeWindow.initBlackjackMinigame(iframe, startBalance, balanceCallback);
+        if (gameType === 'blackjack' && iframeWindow.initBlackjackMinigame) iframeWindow.initBlackjackMinigame(iframe, startBalance, balanceCallback, player.token);
         else if (gameType === 'poker' && iframeWindow.initPokerMinigame) iframeWindow.initPokerMinigame(iframe, startBalance, balanceCallback);
         else if (gameType === 'roulette' && iframeWindow.initRouletteMinigame) iframeWindow.initRouletteMinigame(iframe, startBalance, balanceCallback);
         else if (gameType === 'craps' && iframeWindow.initCrapsMinigame) iframeWindow.initCrapsMinigame(iframe, startBalance, balanceCallback);

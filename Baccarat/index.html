@@ -258,49 +258,36 @@ body.iframe-mode .close-btn {
 <script>
 const VB = {w:1200,h:640};
 const SAVE_KEY = "salon-baccarat-v1";
-// Two felt images: baccarat.png covers 7 tokens (Bentley far left), and
-// baccarat2.png swaps Bentley for Helicopter in the same slot. Section
-// polygons are stored normalized (0-1 of image size) so they scale to each
-// felt's pixel dimensions, then converted to viewBox coords the same way the
-// <image> element is placed (preserveAspectRatio="xMidYMid meet").
+// Single felt image (1570x1002, drawn with preserveAspectRatio="xMidYMid meet").
+// Sections are normalized polygons (0-1 of image size) in left-to-right token
+// order: WhiteGirl, Helicopter, TopHat, Shoe, Football, Coffee, Burger, Bentley.
+const FELT={img:"baccarat.png", w:1570, h:1002,
+  tokens:["WhiteGirlIdle","Helicopter","TopHat","Shoe","Football","CoffeeCup","Cheeseburger","Bentley"]};
 const SEAT_POLYS_NORM=[
-  [[120,390],[320,343],[410,470],[220,573]],
-  [[220,573],[410,470],[500,564],[395,716]],
-  [[395,716],[500,564],[680,624],[630,817]],
-  [[630,817],[680,624],[870,630],[920,817]],
-  [[920,817],[870,630],[1050,565],[1165,715]],
-  [[1165,715],[1050,565],[1160,470],[1345,575]],
-  [[1345,575],[1160,470],[1235,343],[1435,390]],
-].map(poly=>poly.map(([x,y])=>[x/1570, y/1002]));
-const FELTS={
-  default:{img:"baccarat.png", w:1570, h:1002,
-    tokens:["Bentley","Cheeseburger","CoffeeCup","Football","Shoe","TopHat","WhiteGirlIdle"]},
-  helicopter:{img:"baccarat2.png", w:1280, h:720,
-    tokens:["Helicopter","Cheeseburger","CoffeeCup","Football","Shoe","TopHat","WhiteGirlIdle"]},
-};
-function feltKeyForToken(token){ return token==="Helicopter" ? "helicopter" : "default"; }
-function buildSectors(key){
-  const f=FELTS[key];
-  const scale=Math.min(VB.w/f.w, VB.h/f.h);
-  const ox=(VB.w-f.w*scale)/2, oy=(VB.h-f.h*scale)/2;
-  return f.tokens.map((token,i)=>{
-    const pts=SEAT_POLYS_NORM[i].map(([nx,ny])=>({x:ox+nx*f.w*scale, y:oy+ny*f.h*scale}));
-    const d="M "+pts.map(p=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")+" Z";
-    const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
-    return {id:`seat-${i}`, kind:"player", seat:i, token, d, x:cx, y:cy};
-  });
-}
-const SECTORS_BY_FELT={ default:buildSectors("default"), helicopter:buildSectors("helicopter") };
-// Preload both felt images so swapping never waits on a fetch/paint.
-Object.values(FELTS).forEach(f=>{ const im=new Image(); im.src=f.img; });
-function currentFeltKey(){ return FELTS[feltKeyForToken(state.playerToken)] ? feltKeyForToken(state.playerToken) : "default"; }
-function currentSectors(){ return SECTORS_BY_FELT[currentFeltKey()]; }
+  [[0.1624,0.4042],[0.2121,0.4042],[0.2121,0.4930],[0.1624,0.4930]],
+  [[0.2153,0.5509],[0.2732,0.5509],[0.2732,0.6248],[0.2153,0.6248]],
+  [[0.3045,0.6537],[0.3618,0.6537],[0.3618,0.7485],[0.3045,0.7485]],
+  [[0.4102,0.7365],[0.4701,0.7365],[0.4701,0.8154],[0.4102,0.8154]],
+  [[0.5312,0.7246],[0.6032,0.7246],[0.6032,0.7994],[0.5312,0.7994]],
+  [[0.6478,0.6677],[0.7268,0.6677],[0.7268,0.7575],[0.6478,0.7575]],
+  [[0.7376,0.5429],[0.7994,0.5429],[0.7994,0.6377],[0.7376,0.6377]],
+  [[0.7943,0.4142],[0.8611,0.4142],[0.8611,0.5040],[0.7943,0.5040]],
+];
+const FELT_SCALE=Math.min(VB.w/FELT.w, VB.h/FELT.h);
+const FELT_OX=(VB.w-FELT.w*FELT_SCALE)/2, FELT_OY=(VB.h-FELT.h*FELT_SCALE)/2;
+const SEAT_SECTORS = FELT.tokens.map((token,i)=>{
+  const pts=SEAT_POLYS_NORM[i].map(([nx,ny])=>({x:FELT_OX+nx*FELT.w*FELT_SCALE, y:FELT_OY+ny*FELT.h*FELT_SCALE}));
+  const d="M "+pts.map(p=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")+" Z";
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length, cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  return {id:`seat-${i}`, kind:"player", seat:i, token, d, x:cx, y:cy};
+});
+// Preload the felt image so the first paint never waits on a fetch.
+const _feltPreload = new Image(); _feltPreload.src = FELT.img;
 function activeSeat(){
-  // Returns the seat sector matching the player's token on the current felt,
-  // or null when there is no match - null means every section is playable so
-  // the game never soft-locks.
-  const sector=currentSectors().find(s=>s.token===state.playerToken);
-  return sector || null;
+  // Returns the seat sector matching the player's token, or null when there
+  // is no match - null means every section is playable so the game never
+  // soft-locks.
+  return SEAT_SECTORS.find(s=>s.token===state.playerToken) || null;
 }
 const STARTING = 10000;
 const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
@@ -411,7 +398,7 @@ function totalByKind(kind){
 const lastBetAt = {};
 function place(spot){
   if(state.phase!=="betting") return;
-  const sector=currentSectors().find(s=>s.id===spot);
+  const sector=SEAT_SECTORS.find(s=>s.id===spot);
   if(!sector){ addLog("Invalid betting section."); render(); return; }
   const mine=activeSeat();
   if(mine && sector!==mine){ addLog(`That section belongs to ${sector.token} - you can only bet on your own.`); render(); return; }
@@ -663,26 +650,21 @@ function addSector(svg, sector, locked){
 }
 
 // The felt <image> is created once and kept as the first SVG child so it is
-// never torn down/re-added on render (that caused a visible flash). Its href
-// only changes when the felt actually switches.
-let feltImgEl=null, feltImgKey=null;
+// never torn down/re-added on render (that caused a visible flash).
+let feltImgEl=null;
 function drawFelt(){
   const svg=document.getElementById("felt");
-  const key=currentFeltKey();
   if(!feltImgEl){
     feltImgEl=svgNS("image");
+    feltImgEl.setAttribute("href", FELT.img);
     feltImgEl.setAttribute("x","0"); feltImgEl.setAttribute("y","0");
     feltImgEl.setAttribute("width", String(VB.w)); feltImgEl.setAttribute("height", String(VB.h));
     feltImgEl.setAttribute("preserveAspectRatio","xMidYMid meet");
     svg.appendChild(feltImgEl);
   }
-  if(feltImgKey!==key){
-    feltImgEl.setAttribute("href", FELTS[key].img);
-    feltImgKey=key;
-  }
   for(const n of [...svg.childNodes]) if(n!==feltImgEl) n.remove();
   const locked=state.phase!=="betting";
-  currentSectors().forEach(s=>addSector(svg,s,locked));
+  SEAT_SECTORS.forEach(s=>addSector(svg,s,locked));
 }
 
 function renderCards(el, cards){
