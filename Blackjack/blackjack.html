@@ -118,13 +118,13 @@
     display: flex;
     justify-content: center;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-top: 12px;
     flex-wrap: wrap;
   }
   .seat {
     position: relative;
-    width: 58px;
-    height: 58px;
+    width: 76px;
+    height: 76px;
     border-radius: 10px;
     border: 2px solid rgba(155, 107, 201, 0.3);
     background: rgba(24, 10, 42, 0.65);
@@ -136,12 +136,12 @@
   }
   .seat.active {
     opacity: 1;
-    border-color: #e8d48b;
-    box-shadow: 0 0 14px rgba(232, 212, 139, 0.35);
+    border-color: #a070d0;
+    box-shadow: 0 0 14px rgba(160, 112, 208, 0.55);
   }
   .seat img {
-    width: 40px;
-    height: 40px;
+    width: 56px;
+    height: 56px;
     object-fit: contain;
     pointer-events: none;
   }
@@ -158,10 +158,10 @@
     overflow: hidden;
   }
   .chip-bet {
-    width: 15px;
-    height: 15px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    font-size: 6px;
+    font-size: 9px;
     font-weight: 700;
     color: #f3e6c4;
     display: flex;
@@ -510,8 +510,6 @@
     </div>
   </div>
 
-  <div class="seats" id="seats"></div>
-
   <div class="area">
     <div class="label">Dealer</div>
     <div class="cards" id="dealer-cards"></div>
@@ -535,6 +533,8 @@
     <button id="btn-hit" disabled>Hit</button>
     <button id="btn-stand" disabled>Stand</button>
   </div>
+
+  <div class="seats" id="seats"></div>
 </div>
 
 <script>
@@ -600,7 +600,7 @@ function renderChips() {
   let remaining = Math.max(0, currentBet || 0);
   const chips = [];
   for (const d of CHIP_DENOMS) {
-    while (remaining >= d && chips.length < 12) { chips.push(d); remaining -= d; }
+    while (remaining >= d && chips.length < 9) { chips.push(d); remaining -= d; }
   }
   chips.forEach(v => {
     const c = document.createElement('div');
